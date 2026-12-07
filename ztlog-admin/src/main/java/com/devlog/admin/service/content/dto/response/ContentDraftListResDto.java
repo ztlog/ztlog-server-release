@@ -40,7 +40,7 @@ public class ContentDraftListResDto {
     public static ContentDraftListResDto of(List<ContentDraftResDto> list, int currentPage, Integer totalCount) {
         int totalPages = (int) Math.ceil((double) totalCount / CommonConstants.PAGE_LIST_SIZE);
         return ContentDraftListResDto.builder()
-                .count(CommonConstants.PAGE_LIST_SIZE)
+                .count(list.size())
                 .totalCount(totalCount)
                 .totalPages(totalPages)
                 .currentPage(currentPage)

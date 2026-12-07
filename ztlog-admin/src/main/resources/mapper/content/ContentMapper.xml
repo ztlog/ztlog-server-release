@@ -21,7 +21,11 @@
         <result column="CTNT_NO" property="ctntNo"/>
         <result column="CTNT_TITLE" property="title"/>
         <result column="CTNT_SUBTITLE" property="subTitle"/>
+        <result column="CATE_NO" property="cateNo"/>
         <result column="CTNT_BODY" property="body"/>
+        <result column="CTNT_PATH" property="path"/>
+        <result column="CTNT_NAME" property="name"/>
+        <result column="CTNT_EXT" property="ext"/>
         <result column="INP_USER" property="inpUser"/>
         <result column="DELETED_YN" property="deletedYn"/>
         <result column="INP_DTTM" property="inpDttm"/>
@@ -37,7 +41,7 @@
         select
             count(cm.CTNT_NO)
         from contents_mst cm
-        where 1=1
+        where cm.DELETED_YN = 'N'
     </select>
     <select id="selectContentList" resultMap="ContentListMap">
         select
@@ -54,6 +58,7 @@
         from (
                  select CTNT_NO, CTNT_TITLE, CTNT_SUBTITLE, INP_USER, DELETED_YN, INP_DTTM, UPD_DTTM
                  from contents_mst
+                 where DELETED_YN = 'N'
                  order by CTNT_NO desc
                  limit #{limit} offset #{offset}
              ) cm
@@ -67,7 +72,11 @@
             cm.CTNT_NO,
             cm.CTNT_TITLE,
             cm.CTNT_SUBTITLE,
+            cm.CATE_NO,
             cd.CTNT_BODY,
+            cd.CTNT_PATH,
+            cd.CTNT_NAME,
+            cd.CTNT_EXT,
             cm.INP_USER,
             cm.DELETED_YN,
             tm.TAG_NO,
@@ -91,7 +100,7 @@
         </if>
         left join contents_tags ct on cm.CTNT_NO = ct.CTNT_NO
         left join tags_mst tm on ct.TAG_NO = tm.TAG_NO
-        where 1=1
+        where cm.DELETED_YN = 'N'
         <choose>
             <when test="type.name() == 'TITLE'">
                 and cm.CTNT_TITLE like concat('%', #{param}, '%')
@@ -127,7 +136,7 @@
                  <if test="type.name() == 'CONTENT' or type.name() == 'TITLE_CONTENT'">
                      inner join contents_dtl cd on cm.CTNT_NO = cd.CTNT_NO
                  </if>
-                 where 1=1
+                 where cm.DELETED_YN = 'N'
                  <choose>
                      <when test="type.name() == 'TITLE'">
                          and cm.CTNT_TITLE like concat('%', #{param}, '%')
