@@ -12,6 +12,7 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 @Getter
 @ToString
@@ -30,6 +31,9 @@ public class ContentResDto {
     @Schema(description = "게시물 부제목")
     @Size(max = CommonConstants.SUBTITLE_SIZE, message = "content title length is too long!!")
     private String subTitle;
+
+    @Schema(description = "카테고리 번호")
+    private Long cateNo;
 
     @Schema(description = "게시물 내용")
     private String body;
@@ -65,6 +69,7 @@ public class ContentResDto {
         return ContentResDto.builder()
                 .ctntNo(content.getCtntNo())
                 .title(content.getCtntTitle())
+                .cateNo(Objects.isNull(content.getCategory()) ? null : content.getCategory().getCateNo())
                 .body(contentDetail.getCtntBody())
                 .tags(TagInfoReqDto.toTagInfoList(content.getContentTags()))
                 .path(contentDetail.getCtntPath())

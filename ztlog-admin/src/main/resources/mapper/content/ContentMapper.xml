@@ -21,6 +21,7 @@
         <result column="CTNT_NO" property="ctntNo"/>
         <result column="CTNT_TITLE" property="title"/>
         <result column="CTNT_SUBTITLE" property="subTitle"/>
+        <result column="CATE_NO" property="cateNo"/>
         <result column="CTNT_BODY" property="body"/>
         <result column="INP_USER" property="inpUser"/>
         <result column="DELETED_YN" property="deletedYn"/>
@@ -67,6 +68,7 @@
             cm.CTNT_NO,
             cm.CTNT_TITLE,
             cm.CTNT_SUBTITLE,
+            cm.CATE_NO,
             cd.CTNT_BODY,
             cm.INP_USER,
             cm.DELETED_YN,
