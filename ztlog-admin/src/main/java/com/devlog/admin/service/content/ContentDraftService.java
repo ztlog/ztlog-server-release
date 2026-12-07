@@ -92,8 +92,9 @@ public class ContentDraftService {
      *
      * @param request http 요청 객체
      * @param reqDto  초안 요청 객체
+     * @return 생성된 초안 번호
      */
-    public void createDraft(HttpServletRequest request, ContentDraftReqDto reqDto) {
+    public Long createDraft(HttpServletRequest request, ContentDraftReqDto reqDto) {
         String userId = tokenUtils.getUserIdFromHeader(request);
 
         // 발행글 수정 초안이면 원본이 실제로 있는지 확인 (없는 ctntNo로 만든 초안은 발행이 불가능함)
@@ -113,6 +114,7 @@ public class ContentDraftService {
         contentDraftRepository.save(draft);
 
         contentDraftTagRepository.saveAll(toDraftTags(reqDto.getTags(), draft));
+        return draft.getDraftNo();
     }
 
     /**

@@ -79,9 +79,8 @@ public class ContentDraftController {
             @ApiResponse(responseCode = "500", description = "예상치 못한 서버 에러 발생", content = @Content(schema = @Schema(implementation = ResponseCode.class)))
     })
     @PostMapping
-    public ResponseEntity<Response<String>> createDraft(HttpServletRequest request, @RequestBody @Valid ContentDraftReqDto reqDto) {
-        contentDraftService.createDraft(request, reqDto);
-        return Response.success(ResponseCode.CREATED_SUCCESS);
+    public ResponseEntity<Response<Long>> createDraft(HttpServletRequest request, @RequestBody @Valid ContentDraftReqDto reqDto) {
+        return Response.success(ResponseCode.CREATED_SUCCESS, contentDraftService.createDraft(request, reqDto));
     }
 
     /**
