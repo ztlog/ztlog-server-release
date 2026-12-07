@@ -3,6 +3,8 @@ package com.devlog.core.entity.content;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.Objects;
+
 @Getter
 @Entity
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -53,6 +55,21 @@ public class ContentDetail {
         this.ctntBody = body;
         this.content = content;
         this.inpUser = inpUser;
+    }
+
+    /**
+     * 파일 정보 변경. null로 들어온 항목은 기존 값을 유지한다.
+     */
+    public void updateFile(String path, String name, String ext) {
+        if (!Objects.isNull(path)) {
+            this.ctntPath = path;
+        }
+        if (!Objects.isNull(name)) {
+            this.ctntName = name;
+        }
+        if (!Objects.isNull(ext)) {
+            this.ctntExt = ext;
+        }
     }
 
 }

@@ -188,6 +188,7 @@ public class ContentDraftService {
 
     private void publishNew(ContentDraft draft, Category category, String userId) {
         Content content = Content.created(draft.getCtntTitle(), subTitleOrEmpty(draft), draft.getCtntBody(), category, userId);
+        content.getContentDetail().updateFile(draft.getCtntPath(), draft.getCtntName(), draft.getCtntExt());
         contentRepository.save(content);
 
         List<ContentTag> contentTags = new ArrayList<>();
@@ -236,6 +237,7 @@ public class ContentDraftService {
 
         content.updated(draft.getCtntTitle(), subTitleOrEmpty(draft), category, userId);
         content.getContentDetail().updated(draft.getCtntTitle(), draft.getCtntBody(), content, userId);
+        content.getContentDetail().updateFile(draft.getCtntPath(), draft.getCtntName(), draft.getCtntExt());
         contentTagRepository.saveAll(newTagsList);
     }
 

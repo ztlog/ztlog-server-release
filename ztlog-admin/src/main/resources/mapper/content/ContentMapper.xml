@@ -23,6 +23,9 @@
         <result column="CTNT_SUBTITLE" property="subTitle"/>
         <result column="CATE_NO" property="cateNo"/>
         <result column="CTNT_BODY" property="body"/>
+        <result column="CTNT_PATH" property="path"/>
+        <result column="CTNT_NAME" property="name"/>
+        <result column="CTNT_EXT" property="ext"/>
         <result column="INP_USER" property="inpUser"/>
         <result column="DELETED_YN" property="deletedYn"/>
         <result column="INP_DTTM" property="inpDttm"/>
@@ -71,6 +74,9 @@
             cm.CTNT_SUBTITLE,
             cm.CATE_NO,
             cd.CTNT_BODY,
+            cd.CTNT_PATH,
+            cd.CTNT_NAME,
+            cd.CTNT_EXT,
             cm.INP_USER,
             cm.DELETED_YN,
             tm.TAG_NO,

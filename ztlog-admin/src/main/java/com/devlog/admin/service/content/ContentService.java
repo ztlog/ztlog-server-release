@@ -96,6 +96,7 @@ public class ContentService {
                 .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
         // 컨텐츠 생성
         Content content = Content.created(reqDto.getTitle(), reqDto.getSubTitle(), reqDto.getBody(), category, tokenUtils.getUserIdFromHeader(request));
+        content.getContentDetail().updateFile(reqDto.getPath(), reqDto.getName(), reqDto.getExt());
 
         // 컨텐츠 태그 no로 조회, 없을 경우 새로 생성
         List<ContentTag> contentTags = new ArrayList<>();
@@ -161,6 +162,7 @@ public class ContentService {
         // 컨텐츠 수정 - 새로 추가되거나 수정된 리스트 반영
         content.updated(reqDto.getTitle(), reqDto.getSubTitle(), category, userId);
         content.getContentDetail().updated(reqDto.getTitle(), reqDto.getBody(), content, userId);
+        content.getContentDetail().updateFile(reqDto.getPath(), reqDto.getName(), reqDto.getExt());
         contentTagRepository.saveAll(newTagsList);
 
     }
