@@ -1,6 +1,8 @@
 package com.devlog.admin.controller.user;
 
+import com.devlog.admin.service.user.dto.request.PasswordChangeReqDto;
 import com.devlog.admin.service.user.dto.request.SignupReqDto;
+import com.devlog.admin.service.user.dto.response.PendingUserResDto;
 import com.devlog.admin.service.user.dto.response.UserResDto;
 import com.devlog.admin.service.user.UserService;
 import com.devlog.core.common.enumulation.ResponseCode;
@@ -15,6 +17,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.annotation.Secured;
 import org.springframework.web.bind.annotation.*;
 import com.devlog.admin.service.user.dto.request.LoginReqDto;
+
+import java.util.List;
 
 @Tag(name = "유저 컨트롤러", description = "유저 컨트롤러")
 @RestController
@@ -86,6 +90,32 @@ public class UserController {
     @PatchMapping("/user/{userNo}/approve")
     public ResponseEntity<Response<String>> approveUser(@PathVariable Long userNo) {
         userService.approveUser(userNo);
+        return Response.success(ResponseCode.OK_SUCCESS);
+    }
+
+    /**
+     * 승인 대기 사용자 목록 조회하기
+     *
+     * @return 승인 대기 사용자 목록
+     */
+    @Secured("ADMIN")
+    @Operation(summary = "승인 대기 사용자 목록 조회", description = "회원가입 후 승인 대기(PENDING) 중인 사용자 목록 조회")
+    @GetMapping("/user/pending")
+    public ResponseEntity<Response<List<PendingUserResDto>>> getPendingUserList() {
+        return Response.success(ResponseCode.OK_SUCCESS, userService.getPendingUserList());
+    }
+
+    /**
+     * 비밀번호 변경하기
+     *
+     * @param request HTTP 요청
+     * @param reqDto  비밀번호 변경 요청 객체
+     * @return 성공 응답
+     */
+    @Operation(summary = "비밀번호 변경하기", description = "현재 비밀번호 확인 후 새 비밀번호로 변경")
+    @PatchMapping("/user/password")
+    public ResponseEntity<Response<String>> changePassword(HttpServletRequest request, @RequestBody @Valid PasswordChangeReqDto reqDto) {
+        userService.changePassword(request, reqDto);
         return Response.success(ResponseCode.OK_SUCCESS);
     }
 
