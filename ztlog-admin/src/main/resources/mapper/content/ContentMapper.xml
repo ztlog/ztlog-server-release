@@ -38,7 +38,7 @@
         select
             count(cm.CTNT_NO)
         from contents_mst cm
-        where 1=1
+        where cm.DELETED_YN = 'N'
     </select>
     <select id="selectContentList" resultMap="ContentListMap">
         select
@@ -55,6 +55,7 @@
         from (
                  select CTNT_NO, CTNT_TITLE, CTNT_SUBTITLE, INP_USER, DELETED_YN, INP_DTTM, UPD_DTTM
                  from contents_mst
+                 where DELETED_YN = 'N'
                  order by CTNT_NO desc
                  limit #{limit} offset #{offset}
              ) cm
@@ -93,7 +94,7 @@
         </if>
         left join contents_tags ct on cm.CTNT_NO = ct.CTNT_NO
         left join tags_mst tm on ct.TAG_NO = tm.TAG_NO
-        where 1=1
+        where cm.DELETED_YN = 'N'
         <choose>
             <when test="type.name() == 'TITLE'">
                 and cm.CTNT_TITLE like concat('%', #{param}, '%')
@@ -129,7 +130,7 @@
                  <if test="type.name() == 'CONTENT' or type.name() == 'TITLE_CONTENT'">
                      inner join contents_dtl cd on cm.CTNT_NO = cd.CTNT_NO
                  </if>
-                 where 1=1
+                 where cm.DELETED_YN = 'N'
                  <choose>
                      <when test="type.name() == 'TITLE'">
                          and cm.CTNT_TITLE like concat('%', #{param}, '%')

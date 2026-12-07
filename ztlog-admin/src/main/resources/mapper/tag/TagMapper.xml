@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Config 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.devlog.admin.mapper.tag.TagMapper">
+    <select id="selectCountTagList" resultType="integer">
+        SELECT COUNT(TAG_NO)
+        FROM tags_mst
+    </select>
+
     <select id="selectTagList" resultType="TagCountResDto">
         SELECT
             ti.TAG_NO,
@@ -12,5 +17,6 @@
                  LEFT JOIN contents_tags ct ON ti.TAG_NO = ct.TAG_NO
         GROUP BY ti.TAG_NO, ti.TAG_NAME
         ORDER BY ti.TAG_NO DESC
+        LIMIT #{limit} OFFSET #{offset}
     </select>
 </mapper>
