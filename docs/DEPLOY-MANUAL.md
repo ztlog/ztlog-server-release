@@ -7,9 +7,12 @@
 ```
 GitHub Push
     │
-    ├── develop 브랜치 → dev 환경 (포트: ADM 9089 / API 9088)
-    └── main 브랜치    → prd 환경 (포트: ADM 8089 / API 8088)
+    ├── dev 브랜치  → dev 환경 (포트: ADM 9089 / API 9088)
+    └── main 브랜치 → prd 환경 (포트: ADM 8089 / API 8088)
 ```
+
+> `develop` 브랜치는 통합용입니다. push해도 바로 배포되지 않도록 워크플로 트리거를 `dev`, `main`으로만 두었습니다 (의도된 설정).
+> dev 환경에 배포하려면 `dev` 브랜치에 push합니다.
 
 CI/CD는 **GitHub Actions**로 자동화되어 있으며, 두 개의 워크플로우 파일로 분리됩니다.
 
@@ -29,12 +32,14 @@ CI/CD는 **GitHub Actions**로 자동화되어 있으며, 두 개의 워크플�
 - `ztlog-core/**`
 - `Dockerfile-admin`
 - `docker-compose.yml`
+- `.github/workflows/deploy-admin.yml`
 
 **API:**
 - `ztlog-api/**`
 - `ztlog-core/**`
 - `Dockerfile-api`
 - `docker-compose.yml`
+- `.github/workflows/deploy-api.yml`
 
 ---
 
@@ -99,23 +104,30 @@ GitHub 저장소 Settings → Secrets and variables → Actions 에서 설정.
 ```yaml
 services:
   ztlog-admin:
+    image: ${DOCKERHUB_USERNAME}/ztlog-admin
     ports: ADM_PORT:ADM_PORT
     environment:
       SPRING_PROFILES_ACTIVE: ${ENV}    # dev / prd
       SERVER_PORT: ${ADM_PORT}
       AWS_ACCESS_KEY / AWS_SECRET_KEY
       JAVA_OPTS: -Xmx256M -Xms256M
+      LOG_PATH: /app/logs
     volumes:
       - ./logs/admin:/app/logs
+    logging: json-file (max-size 50m, max-file 5)
 
   ztlog-api:
+    image: ${DOCKERHUB_USERNAME}/ztlog-api
     ports: API_PORT:API_PORT
     environment:
       SPRING_PROFILES_ACTIVE: ${ENV}
       SERVER_PORT: ${API_PORT}
+      AWS_ACCESS_KEY / AWS_SECRET_KEY
       JAVA_OPTS: -Xmx256M -Xms256M
+      LOG_PATH: /app/logs
     volumes:
       - ./logs/api:/app/logs
+    logging: json-file (max-size 50m, max-file 5)
 ```
 
 로그는 EC2의 `/home/ec2-user/apps/{repo}/logs/` 하위에 JSON 형식으로 저장됩니다 (최대 50MB × 5개 롤링).
@@ -145,12 +157,14 @@ docker logs -f ztlog-admin
 | 프로파일 | 설명 |
 |---|---|
 | `local` | 로컬 개발 환경 |
-| `dev` | 개발 서버 (`develop` 브랜치 배포) |
+| `dev` | 개발 서버 (`dev` 브랜치 배포) |
 | `prd` | 운영 서버 (`main` 브랜치 배포) |
 | `common` | 모든 환경 공통 설정 |
 
-프로파일 설정 위치: `ztlog-core/src/main/resources/application.yml`
+프로파일 설정 위치
+- 공통(JWT, AWS S3, JPA 등): `ztlog-core/src/main/resources/application.yml`
+- 모듈별(포트, context-path, DB 접속, 프로파일 그룹): `ztlog-admin/src/main/resources/application.yml`, `ztlog-api/src/main/resources/application.yml`
 
 ---
 
-*작성일: 2026-05-18*
+*작성일: 2026-05-18 / 수정일: 2026-12-08*

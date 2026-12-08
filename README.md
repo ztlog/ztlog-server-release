@@ -28,11 +28,11 @@
 ```text
 ztlog-server-release/
 ├── ztlog-core/           # 공통 모듈 (no boot JAR)
-│   ├── entity/           # JPA 엔티티 (@MapsId, @EmbeddedId 구조)
+│   ├── entity/           # JPA 엔티티 (@MapsId, @IdClass 구조)
 │   ├── repository/       # QueryDSL 기반 데이터 접근 계층
 │   └── common/           # 공통 유틸리티, 예외 계층, 응답 코드
-├── ztlog-admin/          # 관리자 서비스 (Port: 8080, context: /admin)
-│   ├── controller/       # 게시글 등록/수정/삭제 및 파일 관리
+├── ztlog-admin/          # 관리자 서비스 (Port: 8089, context: /admin)
+│   ├── controller/       # 게시글·초안·카테고리·태그·파일 관리, 통계
 │   ├── mapper/           # MyBatis 기반 통계/대시보드 쿼리
 │   └── config/security/  # JWT 인증 및 권한 제어
 └── ztlog-api/            # 사용자 서비스 (Port: 8086, context: /front)
@@ -61,6 +61,11 @@ controller → service → repository (core) → entity (core)
 | `tags_mst` | 태그 마스터 정보 |
 | `contents_tags` | 게시글-태그 다대다(N:M) 매핑 테이블 |
 | `file_mst` | 첨부 파일 이력 관리 |
+| `contents_view_stats` | 게시글 누적 조회수 (Google Search Console) |
+| `contents_daily_stats` | 게시글 일별 조회수 (Google Search Console) |
+| `contents_cmmt_stats` | 게시글 댓글 수 (Giscus) |
+| `contents_draft` | 게시글 초안 (임시저장, 발행 시 삭제) |
+| `contents_draft_tags` | 초안-태그 연결 |
 
 > 테이블 컬럼 상세 및 관계도 → [docs/ERD-DIAGRAM.md](docs/ERD-DIAGRAM.md)
 
@@ -80,7 +85,7 @@ controller → service → repository (core) → entity (core)
 ./gradlew :ztlog-core:build
 
 # 서버 실행
-./gradlew :ztlog-admin:bootRun   # 관리자 서비스 (8080)
+./gradlew :ztlog-admin:bootRun   # 관리자 서비스 (8089)
 ./gradlew :ztlog-api:bootRun     # 사용자 서비스 (8086)
 
 # 테스트
@@ -95,7 +100,8 @@ controller → service → repository (core) → entity (core)
 ### 🐳 Docker 자동 배포
 
 **GitHub Actions를 통한 자동 배포**
-- `develop` 브랜치 → dev 환경 (포트: ADM 9089 / API 9088)
+- `dev` 브랜치 → dev 환경 (포트: ADM 9089 / API 9088)
+- `develop` 브랜치는 통합용이며 push해도 배포되지 않음 (의도된 설정)
 - `main` 브랜치 → prd 환경 (포트: ADM 8089 / API 8088)
 - 자동으로 Docker 이미지 빌드 및 EC2 배포
 
@@ -109,7 +115,7 @@ controller → service → repository (core) → entity (core)
 
 | 서비스 | URL |
 | --- | --- |
-| Admin Swagger UI | `http://localhost:8080/admin/swagger-ui/index.html` |
+| Admin Swagger UI | `http://localhost:8089/admin/swagger-ui/index.html` |
 | Front Swagger UI | `http://localhost:8086/front/swagger-ui/index.html` |
 
 > 전체 엔드포인트 목록 → [docs/API-LIST.md](docs/API-LIST.md)
@@ -124,7 +130,7 @@ controller → service → repository (core) → entity (core)
 | --- | --- |
 | 인증 방식 | JWT Bearer 토큰 (`Authorization` 헤더) |
 | 액세스 토큰 | 유효 기간 10분. 만료 시 자동 재발급 (아래 참고) |
-| 리프레시 토큰 | 유효 기간 180일. `Refresh` 헤더로 전달 |
+| 리프레시 토큰 | 유효 기간 180일. `Refresh` 헤더로 전달. 비밀번호를 변경하면 이전에 발급된 리프레시 토큰은 재발급에 쓸 수 없음 |
 | 비밀번호 해시 | `Pbkdf2PasswordEncoder` (PBKDF2WithHmacSHA512, 310,000 iterations) |
 | 메서드 권한 | `@EnableMethodSecurity` + `@Secured("ADMIN")` |
 
@@ -139,6 +145,8 @@ controller → service → repository (core) → entity (core)
   → 성공: 새 Access/Refresh 토큰 응답 헤더 세팅 → 요청 정상 처리
   → 실패: 401 반환
 ```
+
+리프레시 토큰에는 발급 시점 비밀번호의 지문(`PWF` 클레임, JWT 서명 키로 계산한 HMAC)이 들어 있습니다. 재발급할 때 현재 비밀번호의 지문과 다르거나 지문이 없으면 거부하므로, 비밀번호를 변경하면 기존 리프레시 토큰은 더 이상 쓸 수 없습니다.
 
 ### 예외 처리
 
@@ -175,6 +183,12 @@ ACTIVE 상태로 전환 → 로그인 가능
 ```
 
 미승인 계정(`PENDING`)으로 로그인 시도 시 `DisabledException`이 발생하며, 클라이언트에 승인 대기 안내 메시지가 반환됩니다.
+
+승인할 사용자 번호(`userNo`)는 `GET /api/v1/user/pending`(ADMIN)으로 조회합니다.
+
+### 비밀번호 변경
+
+`PATCH /api/v1/user/password`로 현재 비밀번호를 확인한 뒤 새 비밀번호(8~100자)로 변경합니다. 변경 후에는 기존 리프레시 토큰으로 재발급할 수 없어 다시 로그인해야 합니다.
 
 ### 슈퍼유저 자동 생성 (SuperUserInitializer)
 
