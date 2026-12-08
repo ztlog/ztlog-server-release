@@ -37,12 +37,11 @@ public class TagListResDto {
     @Schema(description = "게시물 목록")
     private List<TagCountResDto> list;
 
-    public static TagListResDto of(List<TagCountResDto> list, int currentPage) {
-        int totalCount = list.size();
+    public static TagListResDto of(List<TagCountResDto> list, int currentPage, Integer totalCount) {
         int totalPages = (int) Math.ceil((double) totalCount / CommonConstants.PAGE_LIST_SIZE);
 
         return TagListResDto.builder()
-                .count(CommonConstants.PAGE_LIST_SIZE)
+                .count(list.size())
                 .totalCount(totalCount)
                 .totalPages(totalPages)
                 .currentPage(currentPage)

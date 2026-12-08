@@ -1,7 +1,9 @@
 package com.devlog.admin.service.user;
 
 import com.devlog.admin.service.user.dto.request.LoginReqDto;
+import com.devlog.admin.service.user.dto.request.PasswordChangeReqDto;
 import com.devlog.admin.service.user.dto.request.SignupReqDto;
+import com.devlog.admin.service.user.dto.response.PendingUserResDto;
 import com.devlog.admin.service.user.dto.response.UserDetailDto;
 import com.devlog.admin.service.user.dto.response.UserResDto;
 import com.devlog.core.common.dto.TokenInfo;
@@ -12,6 +14,7 @@ import com.devlog.core.common.utils.TokenUtils;
 import com.devlog.core.config.exception.DataConflictException;
 import com.devlog.core.config.exception.DataNotFoundException;
 import com.devlog.core.config.exception.InternalServerException;
+import com.devlog.core.config.exception.ValidationException;
 import com.devlog.core.entity.user.User;
 import com.devlog.core.repository.user.UserRepository;
 import io.jsonwebtoken.JwtException;
@@ -28,6 +31,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 
 @Slf4j
@@ -135,6 +140,39 @@ public class UserService {
     public void approveUser(Long userNo) {
         User user = userRepository.findById(userNo).orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
         user.approve();
+    }
+
+    /**
+     * 승인 대기 사용자 목록 조회
+     *
+     * @return 승인 대기(PENDING) 사용자 리스트
+     */
+    @Transactional(readOnly = true)
+    public List<PendingUserResDto> getPendingUserList() {
+        return userRepository.findAllByStatusOrderByUserNoDesc(UserStatus.PENDING).stream()
+                .map(PendingUserResDto::of)
+                .toList();
+    }
+
+    /**
+     * 비밀번호 변경
+     *
+     * @param request HTTP 요청 객체
+     * @param reqDto  비밀번호 변경 요청 정보
+     */
+    public void changePassword(HttpServletRequest request, PasswordChangeReqDto reqDto) {
+        String userId = tokenUtils.getUserIdFromHeader(request);
+        User user = userRepository.findOptionalByUserId(userId)
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+
+        if (!passwordEncoder.matches(reqDto.getCurrentPassword(), user.getPassword())) {
+            throw new ValidationException("현재 비밀번호가 일치하지 않습니다.");
+        }
+        if (reqDto.getCurrentPassword().equals(reqDto.getNewPassword())) {
+            throw new ValidationException("새 비밀번호가 현재 비밀번호와 같습니다.");
+        }
+
+        user.changePassword(passwordEncoder.encode(reqDto.getNewPassword()));
     }
 
     /**

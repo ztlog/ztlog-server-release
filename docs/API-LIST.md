@@ -1,12 +1,12 @@
 # API-LIST.md — API 엔드포인트 목록
 
 > **인증**: `🔒` 표시 엔드포인트는 JWT Bearer 토큰 필요  
-> Admin base URL: `http://localhost:8080/admin`  
+> Admin base URL: `http://localhost:8089/admin`  
 > API base URL: `http://localhost:8086/front`
 
 ---
 
-## Admin 서비스 (`ztlog-admin`, port 8080)
+## Admin 서비스 (`ztlog-admin`, port 8089)
 
 ### 유저 (`/api/v1/user`)
 
@@ -16,7 +16,9 @@
 | `POST` | `/api/v1/user/signup` | - | 회원가입 (PENDING 상태로 생성) |
 | `POST` | `/api/v1/user/login` | - | 로그인 → JWT 토큰 반환 |
 | `POST` | `/api/v1/user/logout` | 🔒 | 로그아웃 |
+| `GET` | `/api/v1/user/pending` | 🔒 ADMIN | 승인 대기(PENDING) 사용자 목록 조회 |
 | `PATCH` | `/api/v1/user/{userNo}/approve` | 🔒 ADMIN | 회원가입 승인 (PENDING → ACTIVE) |
+| `PATCH` | `/api/v1/user/password` | 🔒 | 비밀번호 변경 (현재 비밀번호 확인) |
 | `DELETE` | `/api/v1/user/withdraw` | 🔒 | 회원탈퇴 |
 
 ---
@@ -30,9 +32,25 @@
 | `GET` | `/api/v1/contents/search` | 🔒 | 컨텐츠 검색 (`?type=&param=&page=1`) |
 | `POST` | `/api/v1/contents` | 🔒 | 컨텐츠 등록 |
 | `PUT` | `/api/v1/contents` | 🔒 | 컨텐츠 수정 |
-| `DELETE` | `/api/v1/contents/{ctntNo}` | 🔒 | 컨텐츠 삭제 (소프트 삭제) |
+| `DELETE` | `/api/v1/contents/{ctntNo}` | 🔒 | 컨텐츠 삭제 (소프트 삭제, 해당 글의 수정 초안도 함께 삭제) |
 
 **검색 타입 (`type`)**: `TITLE` / `TITLE_CONTENT` / `CONTENT` / `TAG`
+
+---
+
+### 컨텐츠 초안 (`/api/v1/contents/drafts`)
+
+| 메서드 | 경로 | 인증 | 설명 |
+|---|---|---|---|
+| `GET` | `/api/v1/contents/drafts` | 🔒 | 초안 목록 조회 (`?type=NEW\|EDIT&page=1`) |
+| `GET` | `/api/v1/contents/drafts/{draftNo}` | 🔒 | 초안 상세 조회 |
+| `POST` | `/api/v1/contents/drafts` | 🔒 | 초안 생성 (임시저장) — `ctntNo` 없으면 신규 글 초안, 있으면 발행글 수정 초안 (글당 수정 초안 1개, 이미 있으면 400). 응답 `data`에 생성된 `draftNo` |
+| `PUT` | `/api/v1/contents/drafts` | 🔒 | 초안 수정 (같은 `draftNo`로 덮어쓰기) |
+| `DELETE` | `/api/v1/contents/drafts/{draftNo}` | 🔒 | 초안 삭제 (물리 삭제) |
+| `POST` | `/api/v1/contents/drafts/{draftNo}/publish` | 🔒 | 초안 발행 — `ctntNo` 없으면 신규 발행, 있으면 기존 글 덮어쓰기. 발행 후 초안 삭제 |
+
+**초안 유형 (`type`)**: `NEW` (신규 글 초안) / `EDIT` (발행글 수정 초안)  
+초안 저장 시 필수값 검증 없음(미완성 저장 허용). 발행 시 제목·본문·카테고리 필수. 새 태그명은 발행 시점에 생성됨.
 
 ---
 
@@ -52,7 +70,7 @@
 
 | 메서드 | 경로 | 인증 | 설명 |
 |---|---|---|---|
-| `GET` | `/api/v1/tags` | 🔒 | 태그 목록 조회 (`?page=1`) |
+| `GET` | `/api/v1/tags` | 🔒 | 태그 목록 조회 (`?page=1`, 페이지당 10건) |
 | `GET` | `/api/v1/tags/{tagNo}` | 🔒 | 태그 상세 조회 |
 | `POST` | `/api/v1/tags` | 🔒 | 태그 등록 |
 | `PUT` | `/api/v1/tags` | 🔒 | 태그 수정 |
@@ -78,7 +96,7 @@
 | 메서드 | 경로 | 인증 | 설명 |
 |---|---|---|---|
 | `GET` | `/api/v1/main` | 🔒 | 메인 대시보드 통계 조회 |
-| `GET` | `/api/v1/stats/daily-growth` | 🔒 | 일별 성장 통계 (`?startDate=&endDate=`) |
+| `GET` | `/api/v1/stats/daily-growth` | 🔒 | 일별 성장 통계 (`?startDate=&endDate=`, 형식 `yyyy-MM-dd`) |
 | `GET` | `/api/v1/stats/comments/current` | 🔒 | 실시간 댓글 통계 현황 |
 | `GET` | `/api/v1/stats/views/ranking` | 🔒 | 누적 조회수 랭킹 |
 | `POST` | `/api/v1/stats/daily` | 🔒 | 일별 통계 수동 수집 실행 |
@@ -130,11 +148,22 @@
 
 ```json
 {
-  "code": "200",
-  "message": "SUCCESS",
+  "status": 200,
+  "code": "SUCCESS",
+  "message": "성공입니다.",
   "data": { ... }
 }
 ```
+
+- `status`: HTTP 상태 코드와 같은 값
+- `code`: `SUCCESS` 또는 `FAIL`
+- 목록 응답의 `data`에는 `count`(현재 페이지 건수), `totalCount`, `totalPages`, `currentPage`, `pageSize`, `hasNext`, `hasPrevious`, `list`가 들어간다.
+
+## 인증 토큰
+
+- 로그인 응답으로 액세스 토큰(10분)과 리프레시 토큰(180일)을 받는다.
+- 액세스 토큰이 만료된 요청에 `Refresh` 헤더로 리프레시 토큰을 함께 보내면, 응답 헤더(`Authorization`, `Refresh`)로 새 토큰이 내려오고 요청은 그대로 처리된다.
+- 비밀번호를 변경하면 그 전에 발급된 리프레시 토큰으로는 재발급되지 않는다 (다시 로그인 필요).
 
 ## 에러 코드
 
@@ -153,4 +182,4 @@
 
 ---
 
-*작성일: 2026-05-18*
+*작성일: 2026-05-18 / 수정일: 2026-12-08*

@@ -2,25 +2,38 @@ package com.devlog.core.common.utils;
 
 import com.devlog.core.common.constants.CommonConstants;
 import com.devlog.core.common.dto.TokenInfo;
+import com.devlog.core.repository.user.UserRepository;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.DecodingException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.Key;
+import java.security.MessageDigest;
+import java.util.Base64;
 import java.util.Date;
 import java.util.concurrent.ConcurrentHashMap;
 
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class TokenUtils {
 
     private static final String USER_ID = "USER_ID";
+    // 리프레시 토큰에 넣는 비밀번호 지문 클레임. 비밀번호가 바뀌면 지문이 달라져 기존 리프레시 토큰으로 재발급할 수 없다.
+    private static final String PASSWORD_FINGERPRINT = "PWF";
+
+    private final UserRepository userRepository;
 
     @Value("${jwt.secret}")
     private String secretKey;
@@ -58,11 +71,16 @@ public class TokenUtils {
                 .signWith(key, SignatureAlgorithm.HS512)
                 .compact();
 
-        // Refresh Token 생성
-        String refreshToken = Jwts.builder()
+        // Refresh Token 생성 (비밀번호 지문 포함)
+        JwtBuilder refreshTokenBuilder = Jwts.builder()
                 .setSubject(userId)
                 .claim(USER_ID, userId)
-                .setExpiration(refreshTokenExpires)
+                .setExpiration(refreshTokenExpires);
+        String fingerprint = findPasswordFingerprint(userId);
+        if (StringUtils.hasText(fingerprint)) {
+            refreshTokenBuilder.claim(PASSWORD_FINGERPRINT, fingerprint);
+        }
+        String refreshToken = refreshTokenBuilder
                 .signWith(key, SignatureAlgorithm.HS512)
                 .compact();
 
@@ -203,6 +221,10 @@ public class TokenUtils {
         try {
             validateToken(refreshToken);
             String userId = getUserIdFromToken(refreshToken);
+            if (!isPasswordUnchanged(refreshToken, userId)) {
+                log.warn("[TokenUtils] Refresh token reissue rejected: password changed after token was issued");
+                return false;
+            }
             TokenInfo tokenInfo = generateToken(userId);
             accessTokenSetHeader(tokenInfo.getAccessToken(), response);
             refreshTokenSetHeader(tokenInfo.getRefreshToken(), response);
@@ -225,6 +247,46 @@ public class TokenUtils {
             return bearerToken.substring(CommonConstants.BEARER_PREFIX.length());
         }
         return null;
+    }
+
+    /**
+     * 리프레시 토큰의 비밀번호 지문이 현재 비밀번호의 지문과 같은지 확인.
+     * 지문이 없는 토큰(이 기능 도입 전에 발급된 토큰)도 거부한다.
+     */
+    private boolean isPasswordUnchanged(String refreshToken, String userId) {
+        String tokenFingerprint = Jwts.parserBuilder()
+                .setSigningKey(key)
+                .setAllowedClockSkewSeconds(60)
+                .build()
+                .parseClaimsJws(refreshToken)
+                .getBody()
+                .get(PASSWORD_FINGERPRINT, String.class);
+        String currentFingerprint = findPasswordFingerprint(userId);
+        if (!StringUtils.hasText(tokenFingerprint) || !StringUtils.hasText(currentFingerprint)) {
+            return false;
+        }
+        return MessageDigest.isEqual(tokenFingerprint.getBytes(StandardCharsets.UTF_8), currentFingerprint.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * 사용자의 현재 비밀번호(암호화된 값)로 지문 생성. 사용자가 없으면 null.
+     * JWT 서명 키로 HMAC을 계산하므로 토큰에 노출돼도 비밀번호 해시를 알아낼 수 없다.
+     */
+    private String findPasswordFingerprint(String userId) {
+        return userRepository.findOptionalByUserId(userId)
+                .map(user -> hmac(user.getPassword()))
+                .orElse(null);
+    }
+
+    private String hmac(String value) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(secretKey.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] digest = mac.doFinal(value.getBytes(StandardCharsets.UTF_8));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(digest).substring(0, 22);
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("비밀번호 지문 생성 실패", e);
+        }
     }
 
     // 로그 기록 및 예외 발생을 공통화 (선택 사항)

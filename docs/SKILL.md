@@ -26,7 +26,7 @@
 
 | 기술 | 버전 | 선택 이유 |
 |---|---|---|
-| Hibernate | (JPA 구현체) | JPA 표준 구현, 복합 키(`@EmbeddedId`, `@MapsId`) 지원 |
+| Hibernate | (JPA 구현체) | JPA 표준 구현, 복합 키(`@IdClass`)·PK 공유(`@MapsId`)·`@SoftDelete` 지원 |
 | QueryDSL | 5.0.0 | 타입 안전한 동적 쿼리, 복잡한 조건 조합에 유리 |
 | MyBatis | 3.0.3 | 통계/대시보드처럼 SQL 직접 제어가 필요한 집계 쿼리에 사용 |
 
@@ -53,6 +53,7 @@
 | Pbkdf2PasswordEncoder | (Spring Security) | HMAC-SHA512, 16-byte salt, 310,000 iterations — NIST 권고 수준 |
 
 - **토큰 전략**: Access Token 10분, Refresh Token 180일. 만료 시 `Refresh` 헤더를 통해 필터 레이어에서 자동 재발급
+- **리프레시 토큰 무효화**: 리프레시 토큰에 비밀번호 지문(`PWF`, HMAC) 클레임을 넣고, 재발급 시 현재 비밀번호 지문과 비교. 비밀번호 변경 시 기존 리프레시 토큰은 재발급 불가
 - **인가**: `@EnableMethodSecurity` + `@Secured` 메서드 레벨 권한 제어. 권한 부족 시 `AccessDeniedHandler`가 403 JSON 반환
 - **계정 상태**: `UserStatus.PENDING` → 관리자 승인(`@Secured("ADMIN")`) → `UserStatus.ACTIVE` 순서로 활성화
 
@@ -63,7 +64,7 @@
 | 기술 | 설명 |
 |---|---|
 | Gradle (Multi-module) | `ztlog-core` / `ztlog-admin` / `ztlog-api` 3개 모듈 관리 |
-| GitHub Actions | `develop` → dev 환경, `main` → prd 환경 자동 배포 |
+| GitHub Actions | `workflow_dispatch` 수동 실행 배포. `dev` → dev 환경, `main` → prd 환경 |
 | Docker | 이미지 빌드 및 EC2 컨테이너 배포 |
 
 ---
@@ -84,7 +85,7 @@
 |---|---|---|
 | springdoc-openapi | 2.3.0 | 컨트롤러 어노테이션 기반 API 명세 자동화 (OpenAPI 3.0) |
 
-- Admin: `http://localhost:8080/admin/swagger-ui/index.html`
+- Admin: `http://localhost:8089/admin/swagger-ui/index.html`
 - Front: `http://localhost:8086/front/swagger-ui/index.html`
 
 ---
@@ -114,4 +115,4 @@
 
 ---
 
-*작성일: 2026-05-18*
+*작성일: 2026-05-18 / 수정일: 2026-12-08*

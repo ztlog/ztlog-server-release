@@ -41,8 +41,9 @@ public class TagService {
      */
     public TagListResDto getTagList(Integer page) {
         RowBounds rowBounds = pageUtils.getRowBounds(page);
-        List<TagCountResDto> tagList = tagMapper.selectTagList(rowBounds);
-        return TagListResDto.of(tagList, page);
+        Integer totalCount = tagMapper.selectCountTagList();
+        List<TagCountResDto> tagList = tagMapper.selectTagList(rowBounds.getOffset(), rowBounds.getLimit());
+        return TagListResDto.of(tagList, page, totalCount);
     }
 
     /**
