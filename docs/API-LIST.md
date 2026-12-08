@@ -124,6 +124,18 @@
 | `GET` | `/api/v1/contents/{ctntNo}` | - | 컨텐츠 상세 조회 |
 | `GET` | `/api/v1/contents/search` | - | 컨텐츠 검색 (`?type=&param=&page=1`) |
 
+**게시물 목록 항목 필드** (컨텐츠 목록·검색, 카테고리별·태그별 컨텐츠 목록 공통)
+
+| 필드 | 설명 |
+|---|---|
+| `ctntNo` | 게시물 번호 |
+| `title` / `subTitle` | 제목 / 부제목 |
+| `category` | 카테고리 (`cateNo`, `cateNm`) |
+| `tags` | 태그 목록 |
+| `inpUser` | 작성자 |
+| `inpDttm` | 작성일시 (`yyyy-MM-dd HH:mm:ss`) |
+| `updDttm` | 수정일시 (`yyyy-MM-dd HH:mm:ss`). 본문만 수정하거나 수정 초안을 발행한 경우에도 갱신된다. 블로그 사이트맵 `lastmod`에 사용 |
+
 ---
 
 ### 카테고리 (`/api/v1/categories`)
