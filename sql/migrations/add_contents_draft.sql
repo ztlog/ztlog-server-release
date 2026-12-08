@@ -2,7 +2,6 @@
 -- Migration: U3 게시물 초안(임시저장) 테이블 추가
 -- Date: 2026-09-21
 -- 대상: local(ztlog) / dev(ztlog_dev) / prd(ztlog_prd) — 실행 전 DB 선택(USE) 확인
--- 관련 문서: docs/U3-CONTENT-STATUS-DESIGN.md, docs/U3-IMPLEMENTATION-PLAN.md
 --
 -- 이 스크립트는 sql/schema.sql 11~12번 섹션과 동일한 DDL이다.
 -- CREATE TABLE IF NOT EXISTS 사용 — 이미 적용된 환경에 재실행해도 안전(idempotent).

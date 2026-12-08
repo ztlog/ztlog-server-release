@@ -21,6 +21,20 @@ import static org.assertj.core.api.Assertions.tuple;
 class ContentDraftCreateTest extends ContentDraftIntegrationTestSupport {
 
     @Test
+    @DisplayName("초안을 만들면 생성된 초안 번호를 반환한다")
+    void createReturnsDraftNo() {
+        String title = "created-" + uid;
+        Long draftNo = contentDraftService.createDraft(request, draftReq(null, null, title, "body", category.getCateNo(), List.of()));
+        flushAndClear();
+
+        assertThat(draftNo).isEqualTo(latestDraftNo());
+        assertThat(contentDraftRepository.findById(draftNo))
+                .get()
+                .extracting(ContentDraft::getCtntTitle)
+                .isEqualTo(title);
+    }
+
+    @Test
     @DisplayName("제목/본문/카테고리 없이도 임시저장된다")
     void createIncompleteDraft() {
         Long draftNo = createDraft(draftReq(null, null, "only-title-" + uid, null, null, null));
