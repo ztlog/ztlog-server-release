@@ -28,4 +28,13 @@ public abstract class BaseTimeEntity {
     @Column(name = "UPD_DTTM", nullable = false)
     private LocalDateTime updDttm;
 
+    /**
+     * 이 엔티티의 컬럼이 바뀌지 않아도 수정일을 갱신한다.
+     * 연관 엔티티(본문 등)만 바뀐 경우 UPDATE가 나가지 않아 {@link LastModifiedDate}가 갱신되지 않으므로,
+     * 수정일 값을 바꿔 UPDATE가 나가게 한다. (UPDATE 직전에 Auditing이 현재 시각으로 다시 채움)
+     */
+    protected void markModified() {
+        this.updDttm = LocalDateTime.now();
+    }
+
 }
