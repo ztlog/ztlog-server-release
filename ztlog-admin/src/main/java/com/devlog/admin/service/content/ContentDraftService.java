@@ -155,6 +155,16 @@ public class ContentDraftService {
     }
 
     /**
+     * 게시물의 수정 초안 삭제하기
+     * 게시물을 삭제할 때 호출한다. 원본이 없으면 발행할 수 없어 남겨둬도 쓸 수 없으므로 함께 지운다.
+     *
+     * @param ctntNo 게시물 번호
+     */
+    public void deleteEditDrafts(Long ctntNo) {
+        contentDraftRepository.findAllByCtntNo(ctntNo).forEach(this::removeDraft);
+    }
+
+    /**
      * 초안 발행하기
      * ctntNo가 없으면 신규 글로 발행하고, 있으면 기존 발행글을 초안 내용으로 덮어쓴다.
      * 새 태그명은 이 시점에 처음으로 tags_mst에 생성된다. 발행에 성공하면 초안은 삭제된다.

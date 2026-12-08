@@ -1,10 +1,10 @@
 package com.devlog.admin.service.content.draft;
 
+import com.devlog.admin.AdminIntegrationTestSupport;
 import com.devlog.admin.service.content.ContentDraftService;
 import com.devlog.admin.service.content.dto.request.ContentDraftReqDto;
 import com.devlog.admin.service.content.dto.response.ContentDraftResDto;
 import com.devlog.core.common.enumulation.ContentDraftType;
-import com.devlog.core.common.utils.TokenUtils;
 import com.devlog.core.entity.category.Category;
 import com.devlog.core.entity.content.Content;
 import com.devlog.core.entity.content.ContentTag;
@@ -14,39 +14,25 @@ import com.devlog.core.repository.content.ContentDraftRepository;
 import com.devlog.core.repository.content.ContentRepository;
 import com.devlog.core.repository.content.ContentTagRepository;
 import com.devlog.core.repository.tag.TagRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 /**
  * ContentDraftService 통합 테스트 공통 설정 (U3 · 게시물 초안/발행).
  * <p>
- * local DB(localhost:3306/ztlog)에 붙어서 실행하며, 각 테스트는 {@link Transactional}로 롤백되므로 데이터가 남지 않는다.
+ * DB 연결·트랜잭션 롤백·고유 접미사(uid) 등 공통 설정은 {@link AdminIntegrationTestSupport}를 따른다.
  * 실행 전 local DB에 {@code sql/migrations/add_contents_draft.sql}이 적용돼 있어야 한다.
  * <p>
  * 서비스 메서드 하나 = 실제 요청 하나이므로, 단계 사이에는 {@link #flushAndClear()}로 영속성 컨텍스트를 비워
  * 다음 단계가 DB에 저장된 상태를 다시 읽도록 한다. (MyBatis 매퍼 조회도 flush 이후에만 JPA 변경분을 본다)
  */
-// 초안 테스트는 S3를 쓰지 않지만 S3Client 빈 생성에 키가 필요하므로, 환경변수(AWS_ACCESS_KEY/AWS_SECRET_KEY) 없이도 뜨도록 더미값 지정
-@SpringBootTest(properties = {
-        "aws.credentials.access-key=test-access-key",
-        "aws.credentials.secret-key=test-secret-key"
-})
-@ActiveProfiles("local")
-@Transactional
-abstract class ContentDraftIntegrationTestSupport {
+abstract class ContentDraftIntegrationTestSupport extends AdminIntegrationTestSupport {
 
     protected static final String USER_ID = "draft-test-user";
 
@@ -68,36 +54,15 @@ abstract class ContentDraftIntegrationTestSupport {
     @Autowired
     protected TagRepository tagRepository;
 
-    @Autowired
-    private TokenUtils tokenUtils;
-
-    @Autowired
-    private ObjectMapper objectMapper;
-
-    @Autowired
-    private EntityManager em;
-
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
-
     protected MockHttpServletRequest request;
     protected Category category;
-    protected String uid;
 
+    // 상위 클래스의 @BeforeEach(uid 생성)가 먼저 실행된다
     @BeforeEach
     void setUpDraftFixture() {
-        request = new MockHttpServletRequest();
-        request.addHeader("Authorization", "Bearer " + tokenUtils.generateToken(USER_ID).getAccessToken());
-
-        // 기존 데이터와 겹치지 않도록 테스트마다 고유 접미사 사용
-        uid = UUID.randomUUID().toString().substring(0, 8);
+        request = requestAs(USER_ID);
         category = categoryRepository.save(Category.created("draft-test-cate-" + uid, 1, 999, USER_ID, null));
         flushAndClear();
-    }
-
-    protected void flushAndClear() {
-        em.flush();
-        em.clear();
     }
 
     protected Long createDraft(ContentDraftReqDto reqDto) {

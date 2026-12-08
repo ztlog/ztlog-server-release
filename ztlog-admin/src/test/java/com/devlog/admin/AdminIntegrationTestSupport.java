@@ -51,7 +51,7 @@ public abstract class AdminIntegrationTestSupport {
     protected JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private EntityManager em;
+    protected EntityManager em;
 
     protected String uid;
 

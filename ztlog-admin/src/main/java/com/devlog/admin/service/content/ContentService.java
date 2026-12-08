@@ -15,8 +15,6 @@ import com.devlog.core.entity.content.Content;
 import com.devlog.core.entity.content.ContentTag;
 import com.devlog.core.entity.tag.Tag;
 import com.devlog.core.repository.category.CategoryRepository;
-import com.devlog.core.repository.content.ContentDraftRepository;
-import com.devlog.core.repository.content.ContentDraftTagRepository;
 import com.devlog.core.repository.content.ContentRepository;
 import com.devlog.core.repository.content.ContentTagRepository;
 import com.devlog.core.repository.tag.TagRepository;
@@ -47,9 +45,10 @@ public class ContentService {
     private final ContentRepository contentRepository;
     private final CategoryRepository categoryRepository;
     private final ContentTagRepository contentTagRepository;
-    private final ContentDraftRepository contentDraftRepository;
-    private final ContentDraftTagRepository contentDraftTagRepository;
     private final TagRepository tagRepository;
+
+    // service
+    private final ContentDraftService contentDraftService;
 
     // mapper
     private final ContentMapper contentMapper;
@@ -179,11 +178,8 @@ public class ContentService {
     public void deleteContentDetail(Long ctntNo) {
         final var content = contentRepository.findById(ctntNo)
                 .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DELETE_DATA.getMessage()));
-        // 이 글의 수정 초안도 함께 삭제 (원본이 없으면 발행할 수 없어 남겨둬도 쓸 수 없음)
-        contentDraftRepository.findAllByCtntNo(ctntNo).forEach(draft -> {
-            contentDraftTagRepository.deleteAll(draft.getDraftTags());
-            contentDraftRepository.delete(draft);
-        });
+        // 이 글의 수정 초안도 함께 삭제
+        contentDraftService.deleteEditDrafts(ctntNo);
         // soft delete 적용
         contentTagRepository.deleteAll(content.getContentTags());
         contentRepository.delete(content);

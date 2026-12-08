@@ -173,11 +173,10 @@ class ContentServiceTest extends AdminIntegrationTestSupport {
         return objectMapper.convertValue(map, ContentDraftReqDto.class);
     }
 
-    /** createDraft는 반환값이 없으므로, 테스트 전용 INP_USER로 저장된 가장 최근 초안 번호를 찾는다. */
     private Long createDraft(ContentDraftReqDto reqDto) {
-        contentDraftService.createDraft(request, reqDto);
+        Long draftNo = contentDraftService.createDraft(request, reqDto);
         flushAndClear();
-        return jdbcTemplate.queryForObject("select max(DRAFT_NO) from contents_draft where INP_USER = ?", Long.class, USER_ID);
+        return draftNo;
     }
 
     private Long findCtntNo(String title) {
