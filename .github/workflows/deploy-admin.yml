@@ -1,17 +1,13 @@
 name: ZTLog Admin Deploy to EC2
 
+# 자동 배포 없음: GitHub Actions 화면에서 Run workflow로 브랜치(main → prd, dev → dev)를 골라 수동 실행
 on:
-  push:
-    branches: [ "dev", "main" ]
-    paths:
-      - 'ztlog-admin/**'
-      - 'ztlog-core/**'
-      - 'Dockerfile-admin'
-      - 'docker-compose.yml'
-      - '.github/workflows/deploy-admin.yml'
+  workflow_dispatch:
 
 jobs:
   build-and-push:
+    # main(prd), dev(dev) 브랜치에서 실행한 경우만 배포 (그 외 브랜치는 건너뜀)
+    if: github.ref_name == 'main' || github.ref_name == 'dev'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

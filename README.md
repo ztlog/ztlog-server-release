@@ -97,13 +97,13 @@ controller → service → repository (core) → entity (core)
 ./gradlew clean build
 ```
 
-### 🐳 Docker 자동 배포
+### 🐳 Docker 배포 (수동 실행)
 
-**GitHub Actions를 통한 자동 배포**
-- `dev` 브랜치 → dev 환경 (포트: ADM 9089 / API 9088)
-- `develop` 브랜치는 통합용이며 push해도 배포되지 않음 (의도된 설정)
-- `main` 브랜치 → prd 환경 (포트: ADM 8089 / API 8088)
-- 자동으로 Docker 이미지 빌드 및 EC2 배포
+**GitHub Actions `Run workflow`로 수동 배포** (push·PR 머지로는 배포되지 않음)
+- `dev` 브랜치 선택 → dev 환경 (포트: ADM 9089 / API 9088)
+- `main` 브랜치 선택 → prd 환경 (포트: ADM 8089 / API 8088)
+- 그 외 브랜치(`develop` 등)를 선택하면 실행되지 않음
+- Docker 이미지 빌드 → DockerHub push → EC2 배포
 
 **프로파일**: `local`, `dev`, `prd` (공통 설정은 `common` 프로파일로 관리)
 

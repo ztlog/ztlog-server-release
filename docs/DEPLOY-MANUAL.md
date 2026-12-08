@@ -5,16 +5,16 @@
 ## 배포 구조 개요
 
 ```
-GitHub Push
+GitHub Actions → Run workflow (수동 실행)
     │
-    ├── dev 브랜치  → dev 환경 (포트: ADM 9089 / API 9088)
-    └── main 브랜치 → prd 환경 (포트: ADM 8089 / API 8088)
+    ├── dev 브랜치 선택  → dev 환경 (포트: ADM 9089 / API 9088)
+    └── main 브랜치 선택 → prd 환경 (포트: ADM 8089 / API 8088)
 ```
 
-> `develop` 브랜치는 통합용입니다. push해도 바로 배포되지 않도록 워크플로 트리거를 `dev`, `main`으로만 두었습니다 (의도된 설정).
-> dev 환경에 배포하려면 `dev` 브랜치에 push합니다.
+> push나 PR 머지로는 배포되지 않습니다. 배포 시점은 직접 정해 수동으로 실행합니다.
+> `develop` 브랜치는 통합용이며, `main`·`dev` 외의 브랜치를 선택해 실행하면 빌드·배포 단계를 모두 건너뜁니다.
 
-CI/CD는 **GitHub Actions**로 자동화되어 있으며, 두 개의 워크플로우 파일로 분리됩니다.
+배포는 **GitHub Actions** 워크플로우로 실행하며, 두 개의 파일로 분리됩니다.
 
 | 워크플로우 | 파일 | 대상 모듈 |
 |---|---|---|
@@ -23,23 +23,24 @@ CI/CD는 **GitHub Actions**로 자동화되어 있으며, 두 개의 워크플�
 
 ---
 
-## 트리거 조건
+## 실행 방법
 
-다음 경로에 변경이 있을 때만 워크플로우가 실행됩니다.
+트리거는 `workflow_dispatch`(수동 실행)만 있습니다.
 
-**Admin:**
-- `ztlog-admin/**`
-- `ztlog-core/**`
-- `Dockerfile-admin`
-- `docker-compose.yml`
-- `.github/workflows/deploy-admin.yml`
+1. GitHub 저장소 → **Actions** 탭
+2. 왼쪽에서 `ZTLog Admin Deploy to EC2` 또는 `ZTLog API Deploy to EC2` 선택
+3. **Run workflow** → 배포할 브랜치 선택 (`main` → prd, `dev` → dev) → 실행
+4. Admin·API를 모두 배포하려면 두 워크플로우를 각각 실행
 
-**API:**
-- `ztlog-api/**`
-- `ztlog-core/**`
-- `Dockerfile-api`
-- `docker-compose.yml`
-- `.github/workflows/deploy-api.yml`
+명령줄에서 실행할 경우:
+
+```bash
+gh workflow run deploy-admin.yml --ref main
+gh workflow run deploy-api.yml --ref main
+```
+
+- **Run workflow** 버튼은 기본 브랜치(`main`)의 워크플로우 파일에 `workflow_dispatch`가 있어야 표시됩니다.
+- `main`, `dev` 외의 브랜치를 선택하면 `if` 조건으로 빌드·배포 단계를 건너뜁니다.
 
 ---
 

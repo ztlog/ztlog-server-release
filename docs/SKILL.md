@@ -64,7 +64,7 @@
 | 기술 | 설명 |
 |---|---|
 | Gradle (Multi-module) | `ztlog-core` / `ztlog-admin` / `ztlog-api` 3개 모듈 관리 |
-| GitHub Actions | `dev` → dev 환경, `main` → prd 환경 자동 배포 (`develop`은 push해도 배포 안 됨) |
+| GitHub Actions | `workflow_dispatch` 수동 실행 배포. `dev` → dev 환경, `main` → prd 환경 |
 | Docker | 이미지 빌드 및 EC2 컨테이너 배포 |
 
 ---
