@@ -24,19 +24,19 @@ public class CustomExceptionHandler {
     @ExceptionHandler(DataNotFoundException.class)
     public ResponseEntity<Response<String>> handleDataNotFoundException(DataNotFoundException e) {
         log.warn("DataNotFoundException: {}", e.getMessage());
-        return Response.error(ResponseCode.NOT_FOUND_DATA, e.getMessage());
+        return Response.error(e.getResponseCode(), e.getMessage());
     }
 
     @ExceptionHandler(DataConflictException.class)
     public ResponseEntity<Response<String>> handleDataConflictException(DataConflictException e) {
         log.warn("DataConflictException: {}", e.getMessage());
-        return Response.error(ResponseCode.CONFLICT_USER_ERROR, e.getMessage());
+        return Response.error(e.getResponseCode(), e.getMessage());
     }
 
     @ExceptionHandler(InternalServerException.class)
     public ResponseEntity<Response<String>> handleInternalServerException(InternalServerException e) {
         log.error("InternalServerException: {}", e.getMessage());
-        return Response.error(ResponseCode.INTERNAL_SERVER_ERROR, e.getMessage());
+        return Response.error(e.getResponseCode(), e.getMessage());
     }
 
     @ExceptionHandler(JwtException.class)

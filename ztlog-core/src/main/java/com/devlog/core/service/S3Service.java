@@ -1,5 +1,6 @@
 package com.devlog.core.service;
 
+import com.devlog.core.common.enumulation.ResponseCode;
 import com.devlog.core.config.exception.InternalServerException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -71,10 +72,11 @@ public class S3Service {
 
         } catch (S3Exception e) {
             log.error("S3 upload failed: bucket={}, error={}", bucketName, e.awsErrorDetails().errorMessage(), e);
-            throw new InternalServerException("S3 파일 업로드에 실패했습니다: " + e.awsErrorDetails().errorMessage());
+            // AWS 오류 상세는 로그에만 남기고 응답에는 노출하지 않는다.
+            throw new InternalServerException(ResponseCode.FILE_UPLOAD_ERROR);
         } catch (IOException e) {
             log.error("File read failed during S3 upload", e);
-            throw new InternalServerException("파일을 읽는 중 오류가 발생했습니다: " + e.getMessage());
+            throw new InternalServerException(ResponseCode.FILE_READ_ERROR);
         }
     }
 }

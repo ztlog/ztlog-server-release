@@ -29,7 +29,7 @@ public class CommentStatsService {
         GiscusDataResDto.Node node = giscusComponent.fetchCommentCount(reqDto.getCtntNo());
 
         // null check
-        Optional.ofNullable(node).orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+        Optional.ofNullable(node).orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_COMMENT));
 
         // 통계 테이블 업데이트 (Upsert)
         commentStatsMapper.upsertCommentCount(reqDto.getCtntNo(), node.getComments().getTotalCount());
@@ -53,6 +53,6 @@ public class CommentStatsService {
     @Transactional(readOnly = true)
     public CommentStatsResDto getCommentStatsSummary() {
         return commentStatsMapper.selectCommentStatsSummary()
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_STATS));
     }
 }

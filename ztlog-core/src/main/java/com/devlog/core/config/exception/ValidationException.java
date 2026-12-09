@@ -13,6 +13,10 @@ public class ValidationException extends CoreException {
         super(message, code);
     }
 
+    public ValidationException(ResponseCode code) {
+        super(code);
+    }
+
     public ValidationException(String message) {
         super(message, ResponseCode.INVALID_DATA_ERROR);
     }

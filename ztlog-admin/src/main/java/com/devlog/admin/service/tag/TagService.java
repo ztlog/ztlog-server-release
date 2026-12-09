@@ -54,7 +54,7 @@ public class TagService {
      */
     public TagResDto getTagDetail(Long tagNo) {
         final var tag = tagRepository.findById(tagNo)
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_TAG));
         return TagResDto.of(tag);
     }
 
@@ -65,7 +65,7 @@ public class TagService {
      */
     public void createTagDetail(TagReqDto reqDto) {
         if (tagRepository.existsByTagName(reqDto.getTagName()))
-            throw new DataConflictException(ResponseCode.CONFLICT_DATA_ERROR.getMessage());
+            throw new DataConflictException(ResponseCode.CONFLICT_TAG_NAME);
         tagRepository.save(Tag.created(reqDto.getTagName()));
     }
 
@@ -76,7 +76,7 @@ public class TagService {
      */
     public void updateTagDetail(TagReqDto reqDto) {
         Tag tag = tagRepository.findById(reqDto.getTagNo())
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_TAG));
         tag.updated(reqDto.getTagName());
     }
 
@@ -87,7 +87,7 @@ public class TagService {
      */
     public void deleteTagDetail(Long tagNo) {
         var tag = tagRepository.findById(tagNo)
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DELETE_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_TAG));
         contentTagRepository.deleteAll(tag.getContentTags());
         tagRepository.delete(tag);
     }

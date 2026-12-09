@@ -44,7 +44,7 @@ public class ContentService {
      */
     public ContentResDto getContentsDetail(Long ctntNo) {
         final var content = contentRepository.findById(ctntNo)
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CONTENT));
         return ContentResDto.of(content);
     }
 

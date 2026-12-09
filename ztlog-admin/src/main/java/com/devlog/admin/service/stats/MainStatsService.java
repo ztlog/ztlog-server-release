@@ -25,7 +25,7 @@ public class MainStatsService {
      */
     public MainStatsResDto getMainStatisticsInfo() {
         MainStatsReqDto mainStatsReqDto = mainStatsMapper.selectMainStatistics()
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_STATS));
         return MainStatsResDto.of(mainStatsReqDto);
     }
 

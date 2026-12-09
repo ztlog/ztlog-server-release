@@ -82,7 +82,7 @@ public class ContentDraftService {
      */
     public ContentDraftResDto getDraftDetail(Long draftNo) {
         return contentDraftMapper.selectDraft(draftNo)
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DRAFT));
     }
 
     /**
@@ -100,11 +100,11 @@ public class ContentDraftService {
         // 발행글 수정 초안이면 원본이 실제로 있는지 확인 (없는 ctntNo로 만든 초안은 발행이 불가능함)
         if (!Objects.isNull(reqDto.getCtntNo())) {
             if (!contentRepository.existsById(reqDto.getCtntNo())) {
-                throw new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage());
+                throw new DataNotFoundException(ResponseCode.NOT_FOUND_CONTENT);
             }
             // 같은 글의 수정 초안이 여러 개면 나중에 발행한 쪽이 앞의 발행을 덮어쓰므로 글당 하나만 허용 — 기존 초안은 PUT으로 수정
             if (contentDraftRepository.existsByCtntNo(reqDto.getCtntNo())) {
-                throw new ValidationException("이미 수정 중인 초안이 있습니다.");
+                throw new ValidationException(ResponseCode.INVALID_DUPLICATE_EDIT_DRAFT);
             }
         }
         Category category = findCategoryOrThrow(reqDto.getCateNo());
@@ -125,12 +125,12 @@ public class ContentDraftService {
      */
     public void updateDraft(HttpServletRequest request, ContentDraftReqDto reqDto) {
         if (Objects.isNull(reqDto.getDraftNo())) {
-            throw new ValidationException("초안 번호는 필수입니다.");
+            throw new ValidationException(ResponseCode.INVALID_REQUIRED_DRAFT_NO);
         }
         String userId = tokenUtils.getUserIdFromHeader(request);
 
         ContentDraft draft = contentDraftRepository.findById(reqDto.getDraftNo())
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DRAFT));
         Category category = findCategoryOrThrow(reqDto.getCateNo());
 
         draft.updated(reqDto.getTitle(), reqDto.getSubTitle(), reqDto.getBody(), category,
@@ -150,7 +150,7 @@ public class ContentDraftService {
      */
     public void deleteDraft(Long draftNo) {
         ContentDraft draft = contentDraftRepository.findById(draftNo)
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DELETE_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DRAFT));
         removeDraft(draft);
     }
 
@@ -174,17 +174,17 @@ public class ContentDraftService {
      */
     public void publish(HttpServletRequest request, Long draftNo) {
         ContentDraft draft = contentDraftRepository.findById(draftNo)
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DRAFT));
 
         // 발행 시점 필수값 검증 (임시저장은 미완성 허용)
         if (!StringUtils.hasText(draft.getCtntTitle())) {
-            throw new ValidationException("제목은 필수입니다.");
+            throw new ValidationException(ResponseCode.INVALID_REQUIRED_TITLE);
         }
         if (!StringUtils.hasText(draft.getCtntBody())) {
-            throw new ValidationException("본문은 필수입니다.");
+            throw new ValidationException(ResponseCode.INVALID_REQUIRED_BODY);
         }
         if (Objects.isNull(draft.getCategory())) {
-            throw new ValidationException("카테고리 번호는 필수입니다.");
+            throw new ValidationException(ResponseCode.INVALID_REQUIRED_CATEGORY);
         }
 
         String userId = tokenUtils.getUserIdFromHeader(request);
@@ -218,7 +218,7 @@ public class ContentDraftService {
     private void publishEdit(ContentDraft draft, Category category, String userId) {
         // 원본이 소프트 삭제됐거나 없으면 DataNotFoundException
         Content content = contentRepository.findById(draft.getCtntNo())
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CONTENT));
 
         // 기존 태그 리스트 Map으로 변환
         Map<Long, ContentTag> exTagMap = content.getContentTags().stream()
@@ -264,7 +264,7 @@ public class ContentDraftService {
                     .orElseGet(() -> tagRepository.save(Tag.created(draftTag.getTagName())));
         }
         return tagRepository.findById(draftTag.getTags().getTagNo())
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_TAG));
     }
 
     // contents_mst.CTNT_SUBTITLE은 NOT NULL인데 초안은 부제목 없이도 저장되므로 발행 시 빈 문자열로 대체
@@ -282,7 +282,7 @@ public class ContentDraftService {
             return null;
         }
         return categoryRepository.findById(cateNo)
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CATEGORY));
     }
 
     private List<ContentDraftTag> toDraftTags(List<TagReqDto> tagReqDtoList, ContentDraft draft) {

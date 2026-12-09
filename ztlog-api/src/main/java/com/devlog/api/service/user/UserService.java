@@ -23,7 +23,7 @@ public class UserService {
     public UserResDto getUserInfo(String userName) {
         UserResDto resDto = userRepository.findOptionalByUsername(userName)
                 .map(UserResDto::of)
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_USER));
         log.info("[UserService] user = {}", resDto);
         return resDto;
     }

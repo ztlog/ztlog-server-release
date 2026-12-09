@@ -78,7 +78,7 @@ public class ContentService {
      */
     public ContentResDto getContentDetail(Long ctntNo) {
         return contentMapper.selectContent(ctntNo)
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CONTENT));
     }
 
     /**
@@ -89,14 +89,14 @@ public class ContentService {
      */
     public void createContentDetail(HttpServletRequest request, ContentReqDto.ContentReqInfoDto reqDto) {
         if (Objects.isNull(reqDto.getCateNo())) {
-            throw new ValidationException("카테고리 번호는 필수입니다.");
+            throw new ValidationException(ResponseCode.INVALID_REQUIRED_CATEGORY);
         }
         if (Objects.isNull(reqDto.getTags())) {
-            throw new ValidationException("태그 목록은 필수입니다.");
+            throw new ValidationException(ResponseCode.INVALID_REQUIRED_TAGS);
         }
         // 카테고리 조회
         Category category = categoryRepository.findById(reqDto.getCateNo())
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CATEGORY));
         // 컨텐츠 생성
         Content content = Content.created(reqDto.getTitle(), reqDto.getSubTitle(), reqDto.getBody(), category, tokenUtils.getUserIdFromHeader(request));
         content.getContentDetail().updateFile(reqDto.getPath(), reqDto.getName(), reqDto.getExt());
@@ -119,23 +119,23 @@ public class ContentService {
      */
     public void updateContentDetail(HttpServletRequest request, ContentReqDto.ContentReqInfoDto reqDto) {
         if (Objects.isNull(reqDto.getCateNo())) {
-            throw new ValidationException("카테고리 번호는 필수입니다.");
+            throw new ValidationException(ResponseCode.INVALID_REQUIRED_CATEGORY);
         }
         if (Objects.isNull(reqDto.getTags())) {
-            throw new ValidationException("태그 목록은 필수입니다.");
+            throw new ValidationException(ResponseCode.INVALID_REQUIRED_TAGS);
         }
 
         String userId = tokenUtils.getUserIdFromHeader(request);
 
         // 컨텐츠 null check
         Content content = contentRepository.findById(reqDto.getCtntNo())
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CONTENT));
 
         // 카테고리 번호가 바뀐 경우에만 조회해서 엔티티에 넘김 (아니면 null -> updated 메소드에서 수정)
         Category category = null;
         if (!reqDto.getCateNo().equals(content.getCategory().getCateNo())) {
             category = categoryRepository.findById(reqDto.getCateNo())
-                    .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                    .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CATEGORY));
         }
 
         // 기존 태그 리스트 Map으로 변환
@@ -177,7 +177,7 @@ public class ContentService {
      */
     public void deleteContentDetail(Long ctntNo) {
         final var content = contentRepository.findById(ctntNo)
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DELETE_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CONTENT));
         // 이 글의 수정 초안도 함께 삭제
         contentDraftService.deleteEditDrafts(ctntNo);
         // soft delete 적용

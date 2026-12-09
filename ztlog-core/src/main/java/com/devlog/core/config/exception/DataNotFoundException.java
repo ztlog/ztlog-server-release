@@ -13,6 +13,10 @@ public class DataNotFoundException extends CoreException {
         super(message, code);
     }
 
+    public DataNotFoundException(ResponseCode code) {
+        super(code);
+    }
+
     public DataNotFoundException(String message) {
         super(message, ResponseCode.NOT_FOUND_DATA);
     }

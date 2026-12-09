@@ -28,7 +28,7 @@ public class UserLoginService implements UserDetailsService {
         // userRepository 에서 userId로 유저 객체를 조회
         User user = userRepository.findByUserId(userId);
         if (ObjectUtils.isEmpty(user))
-            throw new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage());
+            throw new DataNotFoundException(ResponseCode.NOT_FOUND_USER);
 
         // UserDetailDto 객체를 생성하여 반환
         return new UserDetailDto(user, Collections.singleton(new SimpleGrantedAuthority(user.getGrant())));

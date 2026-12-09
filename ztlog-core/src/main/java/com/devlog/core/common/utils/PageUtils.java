@@ -1,6 +1,7 @@
 package com.devlog.core.common.utils;
 
 import com.devlog.core.common.constants.CommonConstants;
+import com.devlog.core.common.enumulation.ResponseCode;
 import com.devlog.core.config.exception.ValidationException;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
@@ -46,7 +47,7 @@ public class PageUtils {
 
     private void validatePage(int page) {
         if (page < 1) {
-            throw new ValidationException("페이지 번호는 1 이상이어야 합니다.");
+            throw new ValidationException(ResponseCode.INVALID_PAGE_NUMBER);
         }
     }
 

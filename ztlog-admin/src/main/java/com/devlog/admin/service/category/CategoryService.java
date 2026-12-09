@@ -59,7 +59,7 @@ public class CategoryService {
      * @return 카테고리 상세 정보
      */
     public CategoryResDto getCategoryDetail(Long cateNo) {
-        return categoryMapper.selectCategory(cateNo).orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+        return categoryMapper.selectCategory(cateNo).orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CATEGORY));
     }
 
     /**
@@ -72,7 +72,7 @@ public class CategoryService {
         // 상위 카테고리 조회
         Category upperCategory = null;
         if (reqDto.getUpperCateNo() != null) {
-            upperCategory = categoryRepository.findById(reqDto.getUpperCateNo()).orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DELETE_DATA.getMessage()));
+            upperCategory = categoryRepository.findById(reqDto.getUpperCateNo()).orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_UPPER_CATEGORY));
         }
 
         Category category = Category.created(reqDto.getCateNm(), reqDto.getCateDepth(), reqDto.getDispOrd(), tokenUtils.getUserIdFromHeader(request), upperCategory);
@@ -88,11 +88,11 @@ public class CategoryService {
     public void updateCategoryDetail(HttpServletRequest request, CategoryUpdateReqDto reqDto) {
         // 카테고리 조회 (Fetch Join은 Repository 단계에서 처리)
         Category category = categoryRepository.findById(reqDto.getCateNo())
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DELETE_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CATEGORY));
 
         // 상위 카테고리 조회 (Optional로 간결화)
         Category upperCategory = Optional.ofNullable(reqDto.getUpperCateNo())
-                .map(id -> categoryRepository.findById(id).orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DELETE_DATA.getMessage())))
+                .map(id -> categoryRepository.findById(id).orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_UPPER_CATEGORY)))
                 .orElse(null);
 
         // 자식 카테고리 재귀 업데이트 (CollectionUtils나 isEmpty 체크 활용)
@@ -116,7 +116,7 @@ public class CategoryService {
         if (childDto.getCateNo() != null) {
             // 기존 자식 카테고리 수정
             Category child = categoryRepository.findById(childDto.getCateNo())
-                    .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DELETE_DATA.getMessage()));
+                    .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CATEGORY));
 
             child.updated(childDto.getCateNm(), childDto.getCateDepth(), childDto.getDispOrd(), UseYN.valueOf(childDto.getUseYn()), currentUser, parent);
 
@@ -138,13 +138,13 @@ public class CategoryService {
      */
     public void deleteCategoryDetail(Long cateNo) {
         var category = categoryRepository.findById(cateNo)
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DELETE_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CATEGORY));
 
         if (!category.getCategories().isEmpty()) {
-            throw new DataConflictException(ResponseCode.CONFLICT_CATEGORY_HAS_CHILDREN.getMessage(), ResponseCode.CONFLICT_CATEGORY_HAS_CHILDREN);
+            throw new DataConflictException(ResponseCode.CONFLICT_CATEGORY_HAS_CHILDREN);
         }
         if (contentRepository.countByCategoryCateNo(cateNo) > 0) {
-            throw new DataConflictException(ResponseCode.CONFLICT_CATEGORY_IN_USE.getMessage(), ResponseCode.CONFLICT_CATEGORY_IN_USE);
+            throw new DataConflictException(ResponseCode.CONFLICT_CATEGORY_IN_USE);
         }
 
         categoryRepository.delete(category);
