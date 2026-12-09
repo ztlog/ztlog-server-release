@@ -10,7 +10,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 
 @Slf4j
 @Component
@@ -31,26 +31,41 @@ public class GiscusComponent {
     @Value("${github.user.comment-repo}")
     private String commentRepo;
 
+    // 프론트(ztlog-web-ui Comments.tsx)가 게시물마다 만드는 Discussion 제목. CommonConstants.POST_ID_PATTERN과 형식을 맞춘다.
+    private static final String DISCUSSION_TITLE_FORMAT = "/contents/%d";
+
+    private static final String SEARCH_DISCUSSION_QUERY =
+            "query($q: String!) { search(query: $q, type: DISCUSSION, first: 20) { nodes { ... on Discussion { title comments { totalCount } } } } }";
+
     /**
-     * 특정 포스트(Discussion)의 실시간 댓글 총합 get
+     * 특정 게시물의 Discussion 댓글 총합 조회
+     * Discussion 번호는 게시물 번호와 무관하므로 제목('/contents/{게시물 번호}')으로 검색하고,
+     * 검색은 부분 일치(예: /contents/1 검색 시 /contents/12)도 돌려주므로 제목이 정확히 같은 것만 쓴다.
+     *
+     * @param ctntNo 게시물 번호
+     * @return 게시물의 Discussion (아직 댓글 Discussion이 없으면 null)
      */
-    public GiscusDataResDto.Node fetchCommentCount(Long pagePath) {
-        // 1. GraphQL 쿼리 본문 작성 (Discussion 번호 기반), pagePath가 Discussion 번호(ID) 역할을 한다고 가정
-        String query = String.format(
-                "{ \"query\": \"query { repository(owner: \\\"%s\\\", name: \\\"%s\\\") { discussion(number: %d) { comments { totalCount } } } }\" }",
-                userName, commentRepo, pagePath
+    public GiscusDataResDto.Node fetchCommentCount(Long ctntNo) {
+        String title = String.format(DISCUSSION_TITLE_FORMAT, ctntNo);
+        String searchQuery = String.format("repo:%s/%s in:title \"%s\"", userName, commentRepo, title);
+        Map<String, Object> body = Map.of(
+                "query", SEARCH_DISCUSSION_QUERY,
+                "variables", Map.of("q", searchQuery)
         );
 
-        // 2. WebClient로 POST 요청 전송 및 응답 block 처리 (동기식 get)
-        Optional<GiscusDataResDto> response =  webClient.post()
+        return webClient.post()
                 .uri(githubUrl)
                 .header(HttpHeaders.AUTHORIZATION, "bearer " + githubToken)
-                .bodyValue(query)
+                .bodyValue(body)
                 .retrieve()
                 .bodyToMono(GiscusDataResDto.class)
-                .blockOptional();
-
-        return response.map(giscusResDto -> giscusResDto.getNodes().get(0)).orElse(null);
+                .blockOptional()
+                .map(GiscusDataResDto::getSearchNodes)
+                .orElse(Collections.emptyList())
+                .stream()
+                .filter(node -> title.equals(node.getTitle()))
+                .findFirst()
+                .orElse(null);
     }
 
     public List<GiscusDataResDto.Node> fetchAllCommentCount() {

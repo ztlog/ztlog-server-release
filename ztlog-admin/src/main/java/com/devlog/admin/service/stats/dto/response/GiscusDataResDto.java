@@ -16,9 +16,18 @@ public class GiscusDataResDto {
         return Collections.emptyList();
     }
 
+    // search(type: DISCUSSION) 응답의 Discussion 목록
+    public List<Node> getSearchNodes() {
+        if (data != null && data.search != null && data.search.nodes != null) {
+            return data.search.nodes;
+        }
+        return Collections.emptyList();
+    }
+
     @Data
     public static class GiscusData {
         private Repository repository;
+        private Discussions search;
     }
 
     @Data
