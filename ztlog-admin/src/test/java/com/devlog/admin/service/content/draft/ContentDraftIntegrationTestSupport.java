@@ -27,7 +27,7 @@ import java.util.Map;
  * ContentDraftService 통합 테스트 공통 설정 (U3 · 게시물 초안/발행).
  * <p>
  * DB 연결·트랜잭션 롤백·고유 접미사(uid) 등 공통 설정은 {@link AdminIntegrationTestSupport}를 따른다.
- * 실행 전 local DB에 {@code sql/migrations/add_contents_draft.sql}이 적용돼 있어야 한다.
+ * 실행 전 local DB에 {@code sql/setup.sql}이 적용돼 있어야 한다.
  * <p>
  * 서비스 메서드 하나 = 실제 요청 하나이므로, 단계 사이에는 {@link #flushAndClear()}로 영속성 컨텍스트를 비워
  * 다음 단계가 DB에 저장된 상태를 다시 읽도록 한다. (MyBatis 매퍼 조회도 flush 이후에만 JPA 변경분을 본다)
