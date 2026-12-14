@@ -2,6 +2,14 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Config 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.devlog.admin.mapper.content.ContentMapper">
 
+    <!-- 카테고리 필터: 고른 카테고리와 하위 카테고리 번호 목록 (null이면 조건 없음) -->
+    <sql id="cateCondition">
+        <if test="cateNos != null">
+            and cm.CATE_NO in
+            <foreach collection="cateNos" item="cateNo" open="(" separator="," close=")">#{cateNo}</foreach>
+        </if>
+    </sql>
+
     <resultMap id="ContentListMap" type="ContentResDto">
         <result column="CTNT_NO" property="ctntNo"/>
         <result column="CTNT_TITLE" property="title"/>
@@ -42,6 +50,7 @@
             count(cm.CTNT_NO)
         from contents_mst cm
         where cm.DELETED_YN = 'N'
+        <include refid="cateCondition"/>
     </select>
     <select id="selectContentList" resultMap="ContentListMap">
         select
@@ -56,10 +65,11 @@
             cm.UPD_DTTM
         <!-- 태그 JOIN 결과를 RowBounds로 자르면 offset이 태그 행 단위로 계산돼 페이지가 겹치므로, 게시물을 먼저 페이징한 뒤 태그를 붙인다 -->
         from (
-                 select CTNT_NO, CTNT_TITLE, CTNT_SUBTITLE, INP_USER, DELETED_YN, INP_DTTM, UPD_DTTM
-                 from contents_mst
-                 where DELETED_YN = 'N'
-                 order by CTNT_NO desc
+                 select cm.CTNT_NO, cm.CTNT_TITLE, cm.CTNT_SUBTITLE, cm.INP_USER, cm.DELETED_YN, cm.INP_DTTM, cm.UPD_DTTM
+                 from contents_mst cm
+                 where cm.DELETED_YN = 'N'
+                 <include refid="cateCondition"/>
+                 order by cm.CTNT_NO desc
                  limit #{limit} offset #{offset}
              ) cm
                  left join contents_tags ct on cm.CTNT_NO = ct.CTNT_NO
@@ -101,6 +111,7 @@
         left join contents_tags ct on cm.CTNT_NO = ct.CTNT_NO
         left join tags_mst tm on ct.TAG_NO = tm.TAG_NO
         where cm.DELETED_YN = 'N'
+        <include refid="cateCondition"/>
         <choose>
             <when test="type.name() == 'TITLE'">
                 and cm.CTNT_TITLE like concat('%', #{param}, '%')
@@ -137,6 +148,7 @@
                      inner join contents_dtl cd on cm.CTNT_NO = cd.CTNT_NO
                  </if>
                  where cm.DELETED_YN = 'N'
+                 <include refid="cateCondition"/>
                  <choose>
                      <when test="type.name() == 'TITLE'">
                          and cm.CTNT_TITLE like concat('%', #{param}, '%')

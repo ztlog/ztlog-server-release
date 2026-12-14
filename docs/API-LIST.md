@@ -27,9 +27,9 @@
 
 | 메서드 | 경로 | 인증 | 설명 |
 |---|---|---|---|
-| `GET` | `/api/v1/contents` | 🔒 | 컨텐츠 목록 조회 (`?page=1`) |
+| `GET` | `/api/v1/contents` | 🔒 | 컨텐츠 목록 조회 (`?page=1&cateNo=`, `cateNo`는 선택·하위 카테고리 글 포함) |
 | `GET` | `/api/v1/contents/{ctntNo}` | 🔒 | 컨텐츠 상세 조회 |
-| `GET` | `/api/v1/contents/search` | 🔒 | 컨텐츠 검색 (`?type=&param=&page=1`) |
+| `GET` | `/api/v1/contents/search` | 🔒 | 컨텐츠 검색 (`?type=&param=&page=1&cateNo=`, `cateNo`는 선택·하위 카테고리 글 포함) |
 | `POST` | `/api/v1/contents` | 🔒 | 컨텐츠 등록 |
 | `PUT` | `/api/v1/contents` | 🔒 | 컨텐츠 수정 |
 | `DELETE` | `/api/v1/contents/{ctntNo}` | 🔒 | 컨텐츠 삭제 (소프트 삭제, 해당 글의 수정 초안도 함께 삭제) |

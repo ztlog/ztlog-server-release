@@ -26,10 +26,14 @@ import org.apache.ibatis.session.RowBounds;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 
@@ -64,9 +68,21 @@ public class ContentService {
      * @return 컨텐츠 리스트
      */
     public ContentListResDto getContentList(Integer page) {
+        return getContentList(page, null);
+    }
+
+    /**
+     * 카테고리별 컨텐츠 리스트 조회하기
+     *
+     * @param page   페이지 번호
+     * @param cateNo 카테고리 번호 (하위 카테고리 글 포함, null이면 전체)
+     * @return 컨텐츠 리스트
+     */
+    public ContentListResDto getContentList(Integer page, Long cateNo) {
         RowBounds rowBounds = pageUtils.getRowBounds(page);
-        Integer totalCount = contentMapper.selectCountContentList();
-        List<ContentResDto> contentList = contentMapper.selectContentList(rowBounds.getOffset(), rowBounds.getLimit());
+        List<Long> cateNos = findCateNosWithDescendants(cateNo);
+        Integer totalCount = contentMapper.selectCountContentList(cateNos);
+        List<ContentResDto> contentList = contentMapper.selectContentList(cateNos, rowBounds.getOffset(), rowBounds.getLimit());
         return ContentListResDto.of(contentList, page, totalCount);
     }
 
@@ -195,9 +211,48 @@ public class ContentService {
      * @return 검색한 키워드 관련 리스트 반환
      */
     public ContentListResDto searchContentList(SearchType type, String param, Integer page) {
+        return searchContentList(type, param, page, null);
+    }
+
+    /**
+     * 카테고리 안에서 컨텐츠 검색하기
+     *
+     * @param type   검색 옵션
+     * @param param  검색 키워드
+     * @param page   페이지 번호 (기본값 = 1)
+     * @param cateNo 카테고리 번호 (하위 카테고리 글 포함, null이면 전체)
+     * @return 검색한 키워드 관련 리스트 반환
+     */
+    public ContentListResDto searchContentList(SearchType type, String param, Integer page, Long cateNo) {
         RowBounds rowBounds = pageUtils.getRowBounds(page);
-        Integer totalCount = contentMapper.selectCountSearchContentList(type, param);
-        List<ContentResDto> list = contentMapper.selectSearchContentList(type, param, rowBounds.getOffset(), rowBounds.getLimit());
+        List<Long> cateNos = findCateNosWithDescendants(cateNo);
+        Integer totalCount = contentMapper.selectCountSearchContentList(type, param, cateNos);
+        List<ContentResDto> list = contentMapper.selectSearchContentList(type, param, cateNos, rowBounds.getOffset(), rowBounds.getLimit());
         return ContentListResDto.of(list, page, totalCount);
+    }
+
+    /**
+     * 카테고리와 그 하위 카테고리 번호 전체 조회하기
+     *
+     * @param cateNo 카테고리 번호
+     * @return 자신을 포함한 하위 카테고리 번호 목록 (cateNo가 null이면 null = 카테고리 조건 없음)
+     */
+    private List<Long> findCateNosWithDescendants(Long cateNo) {
+        if (Objects.isNull(cateNo)) {
+            return null;
+        }
+        Category root = categoryRepository.findById(cateNo)
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CATEGORY));
+
+        // 자기참조 트리를 너비 우선으로 내려가며 수집 (잘못된 순환 참조가 있어도 멈추도록 방문 여부 확인)
+        Set<Long> cateNos = new LinkedHashSet<>();
+        Deque<Category> queue = new ArrayDeque<>(List.of(root));
+        while (!queue.isEmpty()) {
+            Category category = queue.poll();
+            if (cateNos.add(category.getCateNo())) {
+                queue.addAll(category.getCategories());
+            }
+        }
+        return new ArrayList<>(cateNos);
     }
 }

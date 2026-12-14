@@ -10,13 +10,17 @@ import java.util.Optional;
 
 @Mapper
 public interface ContentMapper {
-    Integer selectCountContentList();
+    // cateNos가 null이면 카테고리 조건 없이 전체 조회
+    Integer selectCountContentList(@Param("cateNos") List<Long> cateNos);
 
-    List<ContentResDto> selectContentList(@Param("offset") int offset, @Param("limit") int limit);
+    List<ContentResDto> selectContentList(@Param("cateNos") List<Long> cateNos,
+                                          @Param("offset") int offset, @Param("limit") int limit);
 
-    Integer selectCountSearchContentList(SearchType type, String param);
+    Integer selectCountSearchContentList(@Param("type") SearchType type, @Param("param") String param,
+                                         @Param("cateNos") List<Long> cateNos);
 
     List<ContentResDto> selectSearchContentList(@Param("type") SearchType type, @Param("param") String param,
+                                                @Param("cateNos") List<Long> cateNos,
                                                 @Param("offset") int offset, @Param("limit") int limit);
 
     Optional<ContentResDto> selectContent(Long ctntNo);

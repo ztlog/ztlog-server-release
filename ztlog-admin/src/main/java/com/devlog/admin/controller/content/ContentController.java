@@ -8,6 +8,7 @@ import com.devlog.core.common.enumulation.ResponseCode;
 import com.devlog.core.common.dto.Response;
 import com.devlog.core.common.enumulation.SearchType;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -40,8 +41,11 @@ public class ContentController {
             @ApiResponse(responseCode = "500", description = "예상치 못한 서버 에러 발생", content = @Content(schema = @Schema(implementation = ResponseCode.class)))
     })
     @GetMapping("/contents")
-    public ResponseEntity<Response<ContentListResDto>> getContentList(@RequestParam(value = "page", defaultValue = "1") Integer page) {
-        return Response.success(ResponseCode.OK_SUCCESS, contentService.getContentList(page));
+    public ResponseEntity<Response<ContentListResDto>> getContentList(
+            @RequestParam(value = "page", defaultValue = "1") Integer page,
+            @Parameter(description = "카테고리 번호 (하위 카테고리 글 포함, 생략하면 전체)") @RequestParam(value = "cateNo", required = false) Long cateNo
+    ) {
+        return Response.success(ResponseCode.OK_SUCCESS, contentService.getContentList(page, cateNo));
     }
 
     /**
@@ -135,9 +139,10 @@ public class ContentController {
     public ResponseEntity<Response<ContentListResDto>> searchContentList(
             @RequestParam(value = "type") SearchType type,
             @RequestParam(value = "param") String param,
-            @RequestParam(value = "page", defaultValue = "1") Integer page
+            @RequestParam(value = "page", defaultValue = "1") Integer page,
+            @Parameter(description = "카테고리 번호 (하위 카테고리 글 포함, 생략하면 전체)") @RequestParam(value = "cateNo", required = false) Long cateNo
     ) {
-        return Response.success(ResponseCode.OK_SUCCESS, contentService.searchContentList(type, param, page));
+        return Response.success(ResponseCode.OK_SUCCESS, contentService.searchContentList(type, param, page, cateNo));
     }
 
 }
