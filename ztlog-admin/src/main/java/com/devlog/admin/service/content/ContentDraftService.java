@@ -290,16 +290,26 @@ public class ContentDraftService {
         if (Objects.isNull(tagReqDtoList)) {
             return draftTags;
         }
-        // 완전히 같은 태그명이 중복으로 들어오면 첫 항목만 남김 (대소문자 차이는 발행 시 tagNo 기준으로 다시 걸러짐)
+        // 기존 태그는 tagNo, 새 태그는 태그명 기준으로 중복이면 첫 항목만 남김 (대소문자 차이는 발행 시 tagNo 기준으로 다시 걸러짐)
+        Set<Long> seenTagNos = new HashSet<>();
         Set<String> seenTagNames = new HashSet<>();
         tagReqDtoList.forEach(tagReqDto -> {
-            if (!seenTagNames.add(tagReqDto.getTagName())) {
-                return;
-            }
             // 기존 태그를 고른 경우만 Tag 엔티티를 채움 — 새 태그명은 발행 시점에 생성(§6-1)
             Tag tag = Objects.isNull(tagReqDto.getTagNo()) ? null : tagRepository.findById(tagReqDto.getTagNo()).orElse(null);
             int sort = Objects.isNull(tagReqDto.getSort()) ? 0 : tagReqDto.getSort();
-            draftTags.add(ContentDraftTag.created(draft, tag, tagReqDto.getTagName(), sort));
+            if (!Objects.isNull(tag)) {
+                // 기존 태그는 요청 태그명이 비거나 달라도 DB의 태그명으로 저장
+                if (seenTagNos.add(tag.getTagNo())) {
+                    draftTags.add(ContentDraftTag.created(draft, tag, tag.getTagName(), sort));
+                }
+                return;
+            }
+            // 기존 태그를 못 찾았고 태그명도 없으면 만들 태그가 없으므로 제외 (TAG_NAME은 NOT NULL)
+            String tagName = tagReqDto.getTagName();
+            if (Objects.isNull(tagName) || tagName.isBlank() || !seenTagNames.add(tagName)) {
+                return;
+            }
+            draftTags.add(ContentDraftTag.created(draft, null, tagName, sort));
         });
         return draftTags;
     }

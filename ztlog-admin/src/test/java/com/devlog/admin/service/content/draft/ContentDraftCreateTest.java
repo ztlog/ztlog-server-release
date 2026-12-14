@@ -87,6 +87,48 @@ class ContentDraftCreateTest extends ContentDraftIntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("태그명 없이 tagNo만 와도 기존 태그가 모두 저장되고 태그명은 DB 값으로 채워진다")
+    void existingTagsWithoutNameAllSaved() {
+        Tag tag1 = tagRepository.save(Tag.created("no-name-1-" + uid));
+        Tag tag2 = tagRepository.save(Tag.created("no-name-2-" + uid));
+        Long draftNo = createDraft(draftReq(null, null, "t-" + uid, null, null,
+                List.of(tagReq(tag1.getTagNo(), null, 1), tagReq(tag2.getTagNo(), "", 2))));
+        flushAndClear();
+
+        assertThat(contentDraftRepository.findById(draftNo).orElseThrow().getDraftTags())
+                .extracting(t -> t.getTags().getTagNo(), t -> t.getTagName(), t -> t.getSort())
+                .containsExactlyInAnyOrder(
+                        tuple(tag1.getTagNo(), tag1.getTagName(), 1),
+                        tuple(tag2.getTagNo(), tag2.getTagName(), 2));
+    }
+
+    @Test
+    @DisplayName("같은 tagNo가 중복으로 오면 첫 항목만 저장된다")
+    void duplicateTagNosDeduplicated() {
+        Tag tag = tagRepository.save(Tag.created("dup-no-" + uid));
+        Long draftNo = createDraft(draftReq(null, null, "t-" + uid, null, null,
+                List.of(tagReq(tag.getTagNo(), tag.getTagName(), 1), tagReq(tag.getTagNo(), "other-" + uid, 2))));
+        flushAndClear();
+
+        assertThat(contentDraftRepository.findById(draftNo).orElseThrow().getDraftTags())
+                .extracting(t -> t.getTags().getTagNo(), t -> t.getTagName(), t -> t.getSort())
+                .containsExactly(tuple(tag.getTagNo(), tag.getTagName(), 1));
+    }
+
+    @Test
+    @DisplayName("기존 태그도 아니고 태그명도 없는 항목은 저장하지 않는다")
+    void tagWithoutNoAndNameSkipped() {
+        String name = "keep-" + uid;
+        Long draftNo = createDraft(draftReq(null, null, "t-" + uid, null, null,
+                List.of(tagReq(null, null, 1), tagReq(null, " ", 2), tagReq(null, name, 3))));
+        flushAndClear();
+
+        assertThat(contentDraftRepository.findById(draftNo).orElseThrow().getDraftTags())
+                .extracting(t -> t.getTagName(), t -> t.getSort())
+                .containsExactly(tuple(name, 3));
+    }
+
+    @Test
     @DisplayName("없는 ctntNo로 수정 초안을 만들면 DataNotFoundException")
     void createWithUnknownCtntNo() {
         assertThatThrownBy(() -> contentDraftService.createDraft(request,
