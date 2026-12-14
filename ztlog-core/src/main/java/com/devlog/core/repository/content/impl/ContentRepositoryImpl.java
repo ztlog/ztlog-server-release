@@ -28,6 +28,7 @@ public class ContentRepositoryImpl implements ContentRepositoryCustom {
 
         List<Content> contentList = query.selectFrom(content)
                 .where(searchCondition(type, keyword))
+                .orderBy(content.ctntNo.desc())
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
