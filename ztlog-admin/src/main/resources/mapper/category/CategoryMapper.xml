@@ -54,6 +54,10 @@
         ORDER BY cm.DISP_ORD
     </select>
 
+    <select id="selectCountDeletedContentByCateNo" resultType="int">
+        SELECT COUNT(*) FROM contents_mst WHERE CATE_NO = #{cateNo} AND DELETED_YN = 'Y'
+    </select>
+
     <select id="selectCategory" resultType="CategoryResDto">
         SELECT cm.*
         FROM cate_mst cm

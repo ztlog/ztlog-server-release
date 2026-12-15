@@ -39,6 +39,7 @@ public enum ResponseCode {
     INVALID_REQUIRED_TITLE(400, "제목은 필수입니다."),
     INVALID_REQUIRED_BODY(400, "본문은 필수입니다."),
     INVALID_REQUIRED_CATEGORY(400, "카테고리 번호는 필수입니다."),
+    INVALID_REQUIRED_RESTORE_CATEGORY(400, "게시물의 카테고리가 삭제되어 복구할 카테고리를 지정해야 합니다."),
     INVALID_REQUIRED_TAGS(400, "태그 목록은 필수입니다."),
     INVALID_REQUIRED_DRAFT_NO(400, "초안 번호는 필수입니다."),
     INVALID_DUPLICATE_EDIT_DRAFT(400, "이미 수정 중인 초안이 있습니다."),
@@ -61,6 +62,7 @@ public enum ResponseCode {
     NOT_FOUND_DELETE_DATA(404, "삭제할 정보가 없습니다."),
     NOT_FOUND_MATCH_PASSWORD(404, "비밀번호가 일치하지 않습니다."),
     NOT_FOUND_CONTENT(404, "삭제되었거나 존재하지 않는 게시물입니다."),
+    NOT_FOUND_DELETED_CONTENT(404, "휴지통에 없는 게시물입니다."),
     NOT_FOUND_CATEGORY(404, "삭제되었거나 존재하지 않는 카테고리입니다."),
     NOT_FOUND_TAG(404, "삭제되었거나 존재하지 않는 태그입니다."),
     NOT_FOUND_USER(404, "사용자 정보를 찾을 수 없습니다."),
@@ -86,6 +88,7 @@ public enum ResponseCode {
     CONFLICT_REQUEST_ERROR(409, "처리중인 요청입니다."),
     CONFLICT_CATEGORY_HAS_CHILDREN(409, "하위 카테고리가 존재하여 삭제할 수 없습니다."),
     CONFLICT_CATEGORY_IN_USE(409, "해당 카테고리를 사용하는 게시물이 있어 삭제할 수 없습니다."),
+    CONFLICT_CATEGORY_IN_TRASH(409, "휴지통에 해당 카테고리의 게시물이 있어 삭제할 수 없습니다."),
     CONFLICT_TAG_NAME(409, "이미 존재하는 태그입니다."),
 
     // 413 Payload Too Large

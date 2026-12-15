@@ -19,6 +19,20 @@
         </if>
     </sql>
 
+    <sql id="deletedCondition">
+        <choose>
+            <when test="deleted">cm.DELETED_YN = 'Y'</when>
+            <otherwise>cm.DELETED_YN = 'N'</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="listOrder">
+        <choose>
+            <when test="deleted">cm.UPD_DTTM desc, cm.CTNT_NO desc</when>
+            <otherwise>cm.CTNT_NO desc</otherwise>
+        </choose>
+    </sql>
+
     <resultMap id="ContentListMap" type="ContentResDto">
         <result column="CTNT_NO" property="ctntNo"/>
         <result column="CTNT_TITLE" property="title"/>
@@ -58,7 +72,7 @@
         select
             count(cm.CTNT_NO)
         from contents_mst cm
-        where cm.DELETED_YN = 'N'
+        where <include refid="deletedCondition"/>
         <include refid="cateCondition"/>
         <include refid="tagCondition"/>
     </select>
@@ -77,15 +91,15 @@
         from (
                  select cm.CTNT_NO, cm.CTNT_TITLE, cm.CTNT_SUBTITLE, cm.INP_USER, cm.DELETED_YN, cm.INP_DTTM, cm.UPD_DTTM
                  from contents_mst cm
-                 where cm.DELETED_YN = 'N'
+                 where <include refid="deletedCondition"/>
                  <include refid="cateCondition"/>
                  <include refid="tagCondition"/>
-                 order by cm.CTNT_NO desc
+                 order by <include refid="listOrder"/>
                  limit #{limit} offset #{offset}
              ) cm
                  left join contents_tags ct on cm.CTNT_NO = ct.CTNT_NO
                  left join tags_mst tm on ct.TAG_NO = tm.TAG_NO
-        order by cm.CTNT_NO desc, tm.TAG_NO
+        order by <include refid="listOrder"/>, tm.TAG_NO
     </select>
 
     <select id="selectContent" resultMap="ContentMap">
@@ -188,5 +202,41 @@
                  left join tags_mst tm on ct.TAG_NO = tm.TAG_NO
         order by cm.CTNT_NO desc, tm.TAG_NO
     </select>
+
+    <select id="existsDeletedContent" resultType="boolean">
+        select exists(select 1 from contents_mst where CTNT_NO = #{ctntNo} and DELETED_YN = 'Y')
+    </select>
+
+    <select id="selectCateNoOfContent" resultType="long">
+        select CATE_NO from contents_mst where CTNT_NO = #{ctntNo}
+    </select>
+
+    <update id="restoreDeletedContent">
+        update contents_mst
+        set DELETED_YN = 'N',
+            CATE_NO    = #{cateNo}
+        where CTNT_NO = #{ctntNo}
+          and DELETED_YN = 'Y'
+    </update>
+
+    <delete id="deleteContentTagsByCtntNo">
+        delete from contents_tags where CTNT_NO = #{ctntNo}
+    </delete>
+
+    <delete id="deleteContentViewStatsByCtntNo">
+        delete from contents_view_stats where CTNT_NO = #{ctntNo}
+    </delete>
+
+    <delete id="deleteContentCmmtStatsByCtntNo">
+        delete from contents_cmmt_stats where CTNT_NO = #{ctntNo}
+    </delete>
+
+    <delete id="deleteContentDtlByCtntNo">
+        delete from contents_dtl where CTNT_NO = #{ctntNo}
+    </delete>
+
+    <delete id="deleteDeletedContentMst">
+        delete from contents_mst where CTNT_NO = #{ctntNo} and DELETED_YN = 'Y'
+    </delete>
 
 </mapper>

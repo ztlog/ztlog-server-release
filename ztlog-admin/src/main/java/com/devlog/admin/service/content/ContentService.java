@@ -33,6 +33,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -91,11 +92,24 @@ public class ContentService {
      * @return 컨텐츠 리스트
      */
     public ContentListResDto getContentList(Integer page, Long cateNo, Long tagNo) {
+        return getContentList(page, cateNo, tagNo, false);
+    }
+
+    /**
+     * 카테고리·태그별 컨텐츠 리스트 조회하기 (휴지통 포함)
+     *
+     * @param page    페이지 번호
+     * @param cateNo  카테고리 번호 (하위 카테고리 글 포함, null이면 전체)
+     * @param tagNo   태그 번호 (해당 태그가 달린 글만, null이면 전체)
+     * @param deleted true면 휴지통(소프트 삭제된 글) 목록, 삭제일 최신순
+     * @return 컨텐츠 리스트
+     */
+    public ContentListResDto getContentList(Integer page, Long cateNo, Long tagNo, boolean deleted) {
         RowBounds rowBounds = pageUtils.getRowBounds(page);
         List<Long> cateNos = findCateNosWithDescendants(cateNo);
         validateTagExists(tagNo);
-        Integer totalCount = contentMapper.selectCountContentList(cateNos, tagNo);
-        List<ContentResDto> contentList = contentMapper.selectContentList(cateNos, tagNo, rowBounds.getOffset(), rowBounds.getLimit());
+        Integer totalCount = contentMapper.selectCountContentList(cateNos, tagNo, deleted);
+        List<ContentResDto> contentList = contentMapper.selectContentList(cateNos, tagNo, deleted, rowBounds.getOffset(), rowBounds.getLimit());
         return ContentListResDto.of(contentList, page, totalCount);
     }
 
@@ -212,6 +226,46 @@ public class ContentService {
         // soft delete 적용
         contentRepository.delete(content);
         contentRepository.flush();  // DB에 즉시 반영 (UPD_DTTM 갱신됨)
+    }
+
+    /**
+     * 컨텐츠 복구하기
+     * 휴지통에 있는(소프트 삭제된) 글만 대상이다. 태그 연결은 삭제 때 남겨 두었으므로 그대로 돌아온다.
+     * 게시물의 카테고리가 그 사이 삭제됐다면 cateNo로 새 카테고리를 지정해야 한다.
+     * 카테고리가 남아 있을 때 cateNo를 주면 그 카테고리로 옮겨서 복구한다.
+     *
+     * @param ctntNo 컨텐츠 번호
+     * @param cateNo 복구할 카테고리 번호 (선택, 기존 카테고리가 없으면 필수)
+     */
+    public void restoreContent(Long ctntNo, Long cateNo) {
+        if (!contentMapper.existsDeletedContent(ctntNo))
+            throw new DataNotFoundException(ResponseCode.NOT_FOUND_DELETED_CONTENT);
+
+        if (cateNo != null && !categoryRepository.existsById(cateNo))
+            throw new DataNotFoundException(ResponseCode.NOT_FOUND_CATEGORY);
+        Long targetCateNo = Optional.ofNullable(cateNo)
+                .or(() -> contentMapper.selectCateNoOfContent(ctntNo).filter(categoryRepository::existsById))
+                .orElseThrow(() -> new ValidationException(ResponseCode.INVALID_REQUIRED_RESTORE_CATEGORY));
+
+        contentMapper.restoreDeletedContent(ctntNo, targetCateNo);
+    }
+
+    /**
+     * 컨텐츠 완전 삭제하기
+     * 휴지통에 있는(소프트 삭제된) 글만 대상이며, 본문·태그 연결·누적 조회수·댓글 수를 함께 물리 삭제한다.
+     * 일별 조회수(contents_daily_stats)는 날짜별 방문 기록이라 남긴다.
+     *
+     * @param ctntNo 컨텐츠 번호
+     */
+    public void deleteContentPermanently(Long ctntNo) {
+        if (!contentMapper.existsDeletedContent(ctntNo))
+            throw new DataNotFoundException(ResponseCode.NOT_FOUND_DELETED_CONTENT);
+        contentDraftService.deleteEditDrafts(ctntNo);
+        contentMapper.deleteContentTagsByCtntNo(ctntNo);
+        contentMapper.deleteContentViewStatsByCtntNo(ctntNo);
+        contentMapper.deleteContentCmmtStatsByCtntNo(ctntNo);
+        contentMapper.deleteContentDtlByCtntNo(ctntNo);
+        contentMapper.deleteDeletedContentMst(ctntNo);
     }
 
     /**

@@ -146,6 +146,9 @@ public class CategoryService {
         if (contentRepository.countByCategoryCateNo(cateNo) > 0) {
             throw new DataConflictException(ResponseCode.CONFLICT_CATEGORY_IN_USE);
         }
+        if (categoryMapper.selectCountDeletedContentByCateNo(cateNo) > 0) {
+            throw new DataConflictException(ResponseCode.CONFLICT_CATEGORY_IN_TRASH);
+        }
 
         categoryRepository.delete(category);
     }
