@@ -43,9 +43,10 @@ public class ContentController {
     @GetMapping("/contents")
     public ResponseEntity<Response<ContentListResDto>> getContentList(
             @RequestParam(value = "page", defaultValue = "1") Integer page,
-            @Parameter(description = "카테고리 번호 (하위 카테고리 글 포함, 생략하면 전체)") @RequestParam(value = "cateNo", required = false) Long cateNo
+            @Parameter(description = "카테고리 번호 (하위 카테고리 글 포함, 생략하면 전체)") @RequestParam(value = "cateNo", required = false) Long cateNo,
+            @Parameter(description = "태그 번호 (해당 태그가 달린 글만, 생략하면 전체)") @RequestParam(value = "tagNo", required = false) Long tagNo
     ) {
-        return Response.success(ResponseCode.OK_SUCCESS, contentService.getContentList(page, cateNo));
+        return Response.success(ResponseCode.OK_SUCCESS, contentService.getContentList(page, cateNo, tagNo));
     }
 
     /**
@@ -140,9 +141,10 @@ public class ContentController {
             @RequestParam(value = "type") SearchType type,
             @RequestParam(value = "param") String param,
             @RequestParam(value = "page", defaultValue = "1") Integer page,
-            @Parameter(description = "카테고리 번호 (하위 카테고리 글 포함, 생략하면 전체)") @RequestParam(value = "cateNo", required = false) Long cateNo
+            @Parameter(description = "카테고리 번호 (하위 카테고리 글 포함, 생략하면 전체)") @RequestParam(value = "cateNo", required = false) Long cateNo,
+            @Parameter(description = "태그 번호 (해당 태그가 달린 글만, 생략하면 전체)") @RequestParam(value = "tagNo", required = false) Long tagNo
     ) {
-        return Response.success(ResponseCode.OK_SUCCESS, contentService.searchContentList(type, param, page, cateNo));
+        return Response.success(ResponseCode.OK_SUCCESS, contentService.searchContentList(type, param, page, cateNo, tagNo));
     }
 
 }

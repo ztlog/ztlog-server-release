@@ -10,11 +10,12 @@
         SELECT
             ti.TAG_NO,
             ti.TAG_NAME,
-            COUNT(ct.CTNT_NO) AS TAG_COUNT, -- 해당 태그가 달린 콘텐츠 갯수
+            COUNT(cm.CTNT_NO) AS TAG_COUNT, -- 해당 태그가 달린 콘텐츠 갯수
             ti.INP_DTTM,
             ti.UPD_DTTM
         FROM tags_mst ti
                  LEFT JOIN contents_tags ct ON ti.TAG_NO = ct.TAG_NO
+                 LEFT JOIN contents_mst cm ON ct.CTNT_NO = cm.CTNT_NO AND cm.DELETED_YN = 'N'
         GROUP BY ti.TAG_NO, ti.TAG_NAME
         ORDER BY ti.TAG_NO DESC
         LIMIT #{limit} OFFSET #{offset}

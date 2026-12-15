@@ -79,10 +79,23 @@ public class ContentService {
      * @return 컨텐츠 리스트
      */
     public ContentListResDto getContentList(Integer page, Long cateNo) {
+        return getContentList(page, cateNo, null);
+    }
+
+    /**
+     * 카테고리·태그별 컨텐츠 리스트 조회하기
+     *
+     * @param page   페이지 번호
+     * @param cateNo 카테고리 번호 (하위 카테고리 글 포함, null이면 전체)
+     * @param tagNo  태그 번호 (해당 태그가 달린 글만, null이면 전체)
+     * @return 컨텐츠 리스트
+     */
+    public ContentListResDto getContentList(Integer page, Long cateNo, Long tagNo) {
         RowBounds rowBounds = pageUtils.getRowBounds(page);
         List<Long> cateNos = findCateNosWithDescendants(cateNo);
-        Integer totalCount = contentMapper.selectCountContentList(cateNos);
-        List<ContentResDto> contentList = contentMapper.selectContentList(cateNos, rowBounds.getOffset(), rowBounds.getLimit());
+        validateTagExists(tagNo);
+        Integer totalCount = contentMapper.selectCountContentList(cateNos, tagNo);
+        List<ContentResDto> contentList = contentMapper.selectContentList(cateNos, tagNo, rowBounds.getOffset(), rowBounds.getLimit());
         return ContentListResDto.of(contentList, page, totalCount);
     }
 
@@ -197,7 +210,6 @@ public class ContentService {
         // 이 글의 수정 초안도 함께 삭제
         contentDraftService.deleteEditDrafts(ctntNo);
         // soft delete 적용
-        contentTagRepository.deleteAll(content.getContentTags());
         contentRepository.delete(content);
         contentRepository.flush();  // DB에 즉시 반영 (UPD_DTTM 갱신됨)
     }
@@ -224,11 +236,37 @@ public class ContentService {
      * @return 검색한 키워드 관련 리스트 반환
      */
     public ContentListResDto searchContentList(SearchType type, String param, Integer page, Long cateNo) {
+        return searchContentList(type, param, page, cateNo, null);
+    }
+
+    /**
+     * 카테고리·태그 안에서 컨텐츠 검색하기
+     *
+     * @param type   검색 옵션
+     * @param param  검색 키워드
+     * @param page   페이지 번호 (기본값 = 1)
+     * @param cateNo 카테고리 번호 (하위 카테고리 글 포함, null이면 전체)
+     * @param tagNo  태그 번호 (해당 태그가 달린 글만, null이면 전체)
+     * @return 검색한 키워드 관련 리스트 반환
+     */
+    public ContentListResDto searchContentList(SearchType type, String param, Integer page, Long cateNo, Long tagNo) {
         RowBounds rowBounds = pageUtils.getRowBounds(page);
         List<Long> cateNos = findCateNosWithDescendants(cateNo);
-        Integer totalCount = contentMapper.selectCountSearchContentList(type, param, cateNos);
-        List<ContentResDto> list = contentMapper.selectSearchContentList(type, param, cateNos, rowBounds.getOffset(), rowBounds.getLimit());
+        validateTagExists(tagNo);
+        Integer totalCount = contentMapper.selectCountSearchContentList(type, param, cateNos, tagNo);
+        List<ContentResDto> list = contentMapper.selectSearchContentList(type, param, cateNos, tagNo, rowBounds.getOffset(), rowBounds.getLimit());
         return ContentListResDto.of(list, page, totalCount);
+    }
+
+    /**
+     * 태그 필터 번호 확인하기 (null이면 태그 조건 없음)
+     *
+     * @param tagNo 태그 번호
+     */
+    private void validateTagExists(Long tagNo) {
+        if (!Objects.isNull(tagNo) && !tagRepository.existsById(tagNo)) {
+            throw new DataNotFoundException(ResponseCode.NOT_FOUND_TAG);
+        }
     }
 
     /**

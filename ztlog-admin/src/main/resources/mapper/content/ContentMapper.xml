@@ -10,6 +10,15 @@
         </if>
     </sql>
 
+    <sql id="tagCondition">
+        <if test="tagNo != null">
+            and exists (select 1
+                        from contents_tags fct
+                        where fct.CTNT_NO = cm.CTNT_NO
+                          and fct.TAG_NO = #{tagNo})
+        </if>
+    </sql>
+
     <resultMap id="ContentListMap" type="ContentResDto">
         <result column="CTNT_NO" property="ctntNo"/>
         <result column="CTNT_TITLE" property="title"/>
@@ -51,6 +60,7 @@
         from contents_mst cm
         where cm.DELETED_YN = 'N'
         <include refid="cateCondition"/>
+        <include refid="tagCondition"/>
     </select>
     <select id="selectContentList" resultMap="ContentListMap">
         select
@@ -69,6 +79,7 @@
                  from contents_mst cm
                  where cm.DELETED_YN = 'N'
                  <include refid="cateCondition"/>
+                 <include refid="tagCondition"/>
                  order by cm.CTNT_NO desc
                  limit #{limit} offset #{offset}
              ) cm
@@ -112,6 +123,7 @@
         left join tags_mst tm on ct.TAG_NO = tm.TAG_NO
         where cm.DELETED_YN = 'N'
         <include refid="cateCondition"/>
+        <include refid="tagCondition"/>
         <choose>
             <when test="type.name() == 'TITLE'">
                 and cm.CTNT_TITLE like concat('%', #{param}, '%')
@@ -149,6 +161,7 @@
                  </if>
                  where cm.DELETED_YN = 'N'
                  <include refid="cateCondition"/>
+                 <include refid="tagCondition"/>
                  <choose>
                      <when test="type.name() == 'TITLE'">
                          and cm.CTNT_TITLE like concat('%', #{param}, '%')
