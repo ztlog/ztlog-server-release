@@ -15,7 +15,7 @@
     </select>
 
     <!-- 댓글수 upsert (contents_cmmt_stats) -->
-    <insert id="upsertCommentCount">ㄱㅣㅅ
+    <insert id="upsertCommentCount">
         INSERT INTO contents_cmmt_stats (CTNT_NO, CMMT_CNT, INP_DTTM, UPD_DTTM)
         VALUES (#{ctntNo}, #{commentCnt}, NOW(), NOW())
         ON DUPLICATE KEY UPDATE
