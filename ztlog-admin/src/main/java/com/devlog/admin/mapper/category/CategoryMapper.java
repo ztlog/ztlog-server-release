@@ -13,4 +13,6 @@ public interface CategoryMapper {
     List<CategoryListResDto> selectCategoryList();
 
     Optional<CategoryResDto> selectCategory(Long cateNo);
+
+    int selectCountDeletedContentByCateNo(Long cateNo);
 }

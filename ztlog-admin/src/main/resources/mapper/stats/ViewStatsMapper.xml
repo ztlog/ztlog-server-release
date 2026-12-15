@@ -49,7 +49,7 @@
             cm.CTNT_TITLE AS ctntTitle,
             cvs.VIEW_CNT AS viewCnt
         FROM contents_view_stats cvs
-        JOIN contents_mst cm ON cvs.CTNT_NO = cm.CTNT_NO
+        JOIN contents_mst cm ON cvs.CTNT_NO = cm.CTNT_NO AND cm.DELETED_YN = 'N'
         ORDER BY cvs.VIEW_CNT DESC
         LIMIT 10
     </select>
