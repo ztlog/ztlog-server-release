@@ -97,20 +97,49 @@ class ContentServiceTest extends AdminIntegrationTestSupport {
     }
 
     @Test
-    @DisplayName("수정할 때 null로 온 파일 정보는 기존 값을 유지하고, 값이 온 항목만 바뀐다")
-    void updateKeepsFileInfoWhenNull() {
+    @DisplayName("수정하면 요청한 파일 정보로 그대로 바뀐다")
+    void updateReplacesFileInfo() {
         String title = "file-" + uid;
         contentService.createContentDetail(request, contentReq(null, title, "/images", "thumb", "png"));
         flushAndClear();
         Long ctntNo = findCtntNo(title);
 
-        contentService.updateContentDetail(request, contentReq(ctntNo, title, null, "thumb-v2", null));
+        contentService.updateContentDetail(request, contentReq(ctntNo, title, "/images-v2", "thumb-v2", "webp"));
         flushAndClear();
 
         Map<String, Object> row = fileInfo(ctntNo);
-        assertThat(row.get("CTNT_PATH")).isEqualTo("/images");
+        assertThat(row.get("CTNT_PATH")).isEqualTo("/images-v2");
         assertThat(row.get("CTNT_NAME")).isEqualTo("thumb-v2");
-        assertThat(row.get("CTNT_EXT")).isEqualTo("png");
+        assertThat(row.get("CTNT_EXT")).isEqualTo("webp");
+    }
+
+    @Test
+    @DisplayName("수정할 때 파일 정보가 null이나 빈 문자열이면 썸네일이 지워지고 null로 저장된다")
+    void updateClearsFileInfoWhenNullOrBlank() {
+        String nullTitle = "file-null-" + uid;
+        String blankTitle = "file-blank-" + uid;
+        contentService.createContentDetail(request, contentReq(null, nullTitle, "/images", "thumb", "png"));
+        contentService.createContentDetail(request, contentReq(null, blankTitle, "/images", "thumb", "png"));
+        flushAndClear();
+        Long nullCtntNo = findCtntNo(nullTitle);
+        Long blankCtntNo = findCtntNo(blankTitle);
+
+        contentService.updateContentDetail(request, contentReq(nullCtntNo, nullTitle, null, null, null));
+        contentService.updateContentDetail(request, contentReq(blankCtntNo, blankTitle, "", "", ""));
+        flushAndClear();
+
+        assertThat(fileInfo(nullCtntNo)).allSatisfy((k, v) -> assertThat(v).isNull());
+        assertThat(fileInfo(blankCtntNo)).allSatisfy((k, v) -> assertThat(v).isNull());
+    }
+
+    @Test
+    @DisplayName("초안을 빈 문자열 파일 정보로 저장하면 null로 저장된다")
+    void draftSavesBlankFileInfoAsNull() {
+        Long draftNo = createDraft(draftReq(null, "draft-blank-" + uid, "", "", ""));
+
+        Map<String, Object> row = jdbcTemplate.queryForMap(
+                "select CTNT_PATH, CTNT_NAME, CTNT_EXT from contents_draft where DRAFT_NO = ?", draftNo);
+        assertThat(row).allSatisfy((k, v) -> assertThat(v).isNull());
     }
 
     @Test
@@ -129,7 +158,7 @@ class ContentServiceTest extends AdminIntegrationTestSupport {
     }
 
     @Test
-    @DisplayName("수정 초안을 발행하면 초안의 파일 정보로 바뀌고, 초안에 없는 항목은 기존 값을 유지한다")
+    @DisplayName("수정 초안을 발행하면 초안의 파일 정보로 그대로 바뀐다 (초안에 없는 항목은 비워진다)")
     void publishEditDraftCopiesFileInfo() {
         String title = "draft-file-" + uid;
         contentService.createContentDetail(request, contentReq(null, title, "/images", "thumb", "png"));
@@ -141,7 +170,7 @@ class ContentServiceTest extends AdminIntegrationTestSupport {
         flushAndClear();
 
         Map<String, Object> row = fileInfo(ctntNo);
-        assertThat(row.get("CTNT_PATH")).isEqualTo("/images");
+        assertThat(row.get("CTNT_PATH")).isNull();
         assertThat(row.get("CTNT_NAME")).isEqualTo("cover");
         assertThat(row.get("CTNT_EXT")).isEqualTo("jpg");
     }

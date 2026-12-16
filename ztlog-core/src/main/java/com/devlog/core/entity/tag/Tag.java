@@ -19,6 +19,7 @@ public class Tag extends BaseTimeEntity {
 
     @OneToMany(mappedBy = "tags", fetch = FetchType.LAZY)
     @SQLRestriction("CTNT_NO in (select cm.CTNT_NO from contents_mst cm where cm.DELETED_YN = 'N')")
+    @Builder.Default
     private List<ContentTag> contentTags = new ArrayList<>();
 
     @Id
