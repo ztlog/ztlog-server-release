@@ -126,8 +126,7 @@ public class UserController {
      *
      * @return 승인된 사용자 목록
      */
-    @Secured("ADMIN")
-    @Operation(summary = "승인된 사용자 목록 조회", description = "승인된(ACTIVE) 사용자 목록 조회")
+    @Operation(summary = "승인된 사용자 목록 조회", description = "승인된(ACTIVE) 사용자 목록 조회 (로그인한 계정이면 조회 가능)")
     @GetMapping("/user/list")
     public ResponseEntity<Response<List<ActiveUserResDto>>> getActiveUserList() {
         return Response.success(ResponseCode.OK_SUCCESS, userService.getActiveUserList());
@@ -135,13 +134,13 @@ public class UserController {
 
     /**
      * 권한 변경하기
-     * 1인 운영이라 간소화해 권한 검사 없이 로그인한 계정이면 호출할 수 있다.
+     * 1인 운영이라 간소화해 권한 검사 없이 로그인한 계정이면 호출할 수 있다. 단, 본인의 권한은 바꿀 수 없다.
      *
      * @param userNo 권한을 바꿀 사용자 번호
      * @param reqDto 권한 변경 요청 객체
      * @return 성공 응답
      */
-    @Operation(summary = "권한 변경하기", description = "사용자 권한을 ADMIN 또는 USER로 변경 (로그인한 계정이면 호출 가능)")
+    @Operation(summary = "권한 변경하기", description = "사용자 권한을 ADMIN 또는 USER로 변경 (로그인한 계정이면 호출 가능, 본인 권한은 변경 불가)")
     @PatchMapping("/user/{userNo}/grant")
     public ResponseEntity<Response<String>> changeGrant(@PathVariable Long userNo, @RequestBody @Valid GrantChangeReqDto reqDto) {
         userService.changeGrant(userNo, reqDto);

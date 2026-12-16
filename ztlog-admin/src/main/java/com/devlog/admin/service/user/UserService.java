@@ -187,11 +187,17 @@ public class UserService {
 
     /**
      * 권한 변경
+     * 권한은 다른 계정이 부여해야 하므로 본인의 권한은 바꿀 수 없다.
      *
      * @param userNo 권한을 바꿀 사용자 번호
      * @param reqDto 권한 변경 요청 정보
      */
     public void changeGrant(Long userNo, GrantChangeReqDto reqDto) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof UserDetailDto loginUser
+                && loginUser.getUserNo().equals(userNo)) {
+            throw new ValidationException(ResponseCode.INVALID_SELF_GRANT_CHANGE);
+        }
         User user = userRepository.findById(userNo)
                 .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_USER));
         user.changeGrant(UserRole.valueOf(reqDto.getGrant()).value());
@@ -226,11 +232,13 @@ public class UserService {
     public void withdrawUser(HttpServletRequest request) {
         // 현재 인증된 사용자 정보 조회
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal() instanceof UserDetailDto loginUser)) {
             throw new InternalServerException(ResponseCode.UNAUTHORIZED_USER_GRANT);
         }
 
-        String userId = authentication.getName();
+        // authentication.getName()은 UserDetailDto.getUsername(), 곧 표시명이라 로그인 ID로 쓸 수 없다.
+        String userId = loginUser.getUserId();
         User user = userRepository.findOptionalByUserId(userId)
                 .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_USER));
 

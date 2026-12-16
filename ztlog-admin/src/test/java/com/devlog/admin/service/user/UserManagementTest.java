@@ -4,14 +4,20 @@ import com.devlog.admin.AdminIntegrationTestSupport;
 import com.devlog.admin.service.user.dto.request.GrantChangeReqDto;
 import com.devlog.admin.service.user.dto.request.SignupReqDto;
 import com.devlog.admin.service.user.dto.response.ActiveUserResDto;
+import com.devlog.admin.service.user.dto.response.UserDetailDto;
 import com.devlog.core.common.enumulation.ResponseCode;
 import com.devlog.core.common.enumulation.UserRole;
 import com.devlog.core.common.enumulation.UserStatus;
 import com.devlog.core.config.exception.DataNotFoundException;
+import com.devlog.core.config.exception.ValidationException;
 import com.devlog.core.entity.user.User;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 import java.util.Map;
@@ -19,7 +25,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("사용자 관리 - 가입 권한 / 가입 거절 / 승인된 사용자 목록 / 권한 변경")
+@DisplayName("사용자 관리 - 가입 권한 / 가입 거절 / 승인된 사용자 목록 / 권한 변경 / 회원탈퇴")
 class UserManagementTest extends AdminIntegrationTestSupport {
 
     @Autowired
@@ -107,11 +113,73 @@ class UserManagementTest extends AdminIntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("본인의 권한은 바꿀 수 없고(INVALID_SELF_GRANT_CHANGE) 권한이 그대로다")
+    void changeOwnGrantFails() {
+        String userId = "me-" + uid;
+        User me = saveUser(userId, "password-1234", UserStatus.ACTIVE);
+        loginAs(me);
+
+        try {
+            assertThatThrownBy(() -> userService.changeGrant(me.getUserNo(), grantReq("USER")))
+                    .isInstanceOf(ValidationException.class)
+                    .hasMessage(ResponseCode.INVALID_SELF_GRANT_CHANGE.getMessage());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+        flushAndClear();
+
+        assertThat(userRepository.findByUserId(userId).getGrant()).isEqualTo(UserRole.ADMIN.value());
+    }
+
+    @Test
+    @DisplayName("로그인한 계정이 다른 계정의 권한은 바꿀 수 있다")
+    void changeOtherUsersGrant() {
+        User me = saveUser("me-" + uid, "password-1234", UserStatus.ACTIVE);
+        String otherId = "ot-" + uid;
+        User other = saveUser(otherId, "password-1234", UserStatus.ACTIVE);
+        loginAs(me);
+
+        try {
+            userService.changeGrant(other.getUserNo(), grantReq("USER"));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+        flushAndClear();
+
+        assertThat(userRepository.findByUserId(otherId).getGrant()).isEqualTo(UserRole.USER.value());
+    }
+
+    @Test
     @DisplayName("없는 사용자의 권한을 바꾸면 NOT_FOUND_USER")
     void changeGrantOfUnknownUserFails() {
         assertThatThrownBy(() -> userService.changeGrant(Long.MAX_VALUE, grantReq("ADMIN")))
                 .isInstanceOf(DataNotFoundException.class)
                 .hasMessage(ResponseCode.NOT_FOUND_USER.getMessage());
+    }
+
+    @Test
+    @DisplayName("표시명과 로그인 ID가 다른 계정도 회원탈퇴하면 삭제된다")
+    void withdrawUserWithDifferentUsername() {
+        String userId = "wd-" + uid;
+        User me = saveUser(userId, "password-1234", UserStatus.ACTIVE);
+        assertThat(me.getUsername()).isNotEqualTo(userId);
+        loginAs(me);
+
+        try {
+            userService.withdrawUser(new MockHttpServletRequest());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+        flushAndClear();
+
+        assertThat(userRepository.existsByUserId(userId)).isFalse();
+    }
+
+    /** 필터를 거치지 않는 서비스 테스트라, JWT 필터가 하는 것처럼 로그인 사용자를 SecurityContext에 넣는다. */
+    private void loginAs(User user) {
+        UserDetailDto principal = UserDetailDto.of(user, List.of(new SimpleGrantedAuthority(user.getGrant())));
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
     }
 
     private GrantChangeReqDto grantReq(String grant) {

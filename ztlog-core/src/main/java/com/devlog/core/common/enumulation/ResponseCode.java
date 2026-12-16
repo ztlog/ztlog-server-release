@@ -45,6 +45,7 @@ public enum ResponseCode {
     INVALID_DUPLICATE_EDIT_DRAFT(400, "이미 수정 중인 초안이 있습니다."),
     INVALID_CURRENT_PASSWORD(400, "현재 비밀번호가 일치하지 않습니다."),
     INVALID_SAME_PASSWORD(400, "새 비밀번호가 현재 비밀번호와 같습니다."),
+    INVALID_SELF_GRANT_CHANGE(400, "본인의 권한은 변경할 수 없습니다. 다른 계정에서 변경해야 합니다."),
     INVALID_EMPTY_FILE(400, "파일이 비어있습니다."),
 
     // 401 UnAuthorized
