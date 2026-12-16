@@ -6,6 +6,11 @@
         SELECT EXISTS(SELECT 1 FROM contents_cmmt_stats WHERE CTNT_NO = #{ctntNo})
     </select>
 
+    <!-- 저장된 댓글 수 (새 댓글 알림 판단용) -->
+    <select id="selectCommentCount" resultType="integer">
+        SELECT CMMT_CNT FROM contents_cmmt_stats WHERE CTNT_NO = #{ctntNo}
+    </select>
+
     <select id="selectCommentStatsSummary" resultType="CommentStatsResDto">
         SELECT
             COALESCE(SUM(CMMT_CNT), 0) AS totalCommentCnt,
