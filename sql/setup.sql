@@ -238,6 +238,26 @@ CREATE TABLE IF NOT EXISTS contents_draft_tags
   COLLATE = utf8mb4_unicode_ci
   COMMENT = '초안-태그 연결 (N:M, 초안 저장 시점엔 새 태그를 tags_mst에 생성하지 않으므로 TAG_NO는 nullable)';
 
+-- =============================================================================
+-- 13. noti_mst (알림)
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS noti_mst
+(
+    NOTI_NO   BIGINT       NOT NULL AUTO_INCREMENT COMMENT '알림 번호',
+    USER_NO   BIGINT       NOT NULL COMMENT '받는 사용자 번호 (FK 없음)',
+    NOTI_TYPE VARCHAR(20)  NOT NULL COMMENT '알림 종류 (SIGNUP/COMMENT/BATCH)',
+    MESSAGE   VARCHAR(500) NOT NULL COMMENT '알림 메시지',
+    LINK      VARCHAR(500) NULL COMMENT '알림 클릭 시 이동할 어드민 경로',
+    READ_YN   CHAR(1)      NOT NULL DEFAULT 'N' COMMENT '읽음 여부 (Y/N)',
+    INP_DTTM  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '등록일시',
+    UPD_DTTM  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정일시',
+    PRIMARY KEY (NOTI_NO),
+    KEY idx_user_no (USER_NO)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci
+  COMMENT = '알림 (받는 사용자별로 저장, 30일 지나면 삭제)';
+
 -- #############################################################################
 -- 2단계: 기존 테이블 보정
 --   (1단계에서 새로 만든 테이블에는 변화 없음)
@@ -263,6 +283,7 @@ ALTER TABLE contents_daily_stats CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb
 ALTER TABLE contents_cmmt_stats CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ALTER TABLE contents_draft CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ALTER TABLE contents_draft_tags CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE noti_mst CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- 2-3. 컬럼·테이블 정의를 1단계와 동일하게 맞춤 (타입·길이·NULL·기본값·코멘트·순서)
 
@@ -374,6 +395,17 @@ ALTER TABLE contents_draft_tags
     MODIFY COLUMN SORT         INT          NOT NULL DEFAULT 0 COMMENT '태그 표시 순서' AFTER `TAG_NAME`,
     COMMENT = '초안-태그 연결 (N:M, 초안 저장 시점엔 새 태그를 tags_mst에 생성하지 않으므로 TAG_NO는 nullable)';
 
+ALTER TABLE noti_mst
+    MODIFY COLUMN NOTI_NO   BIGINT       NOT NULL AUTO_INCREMENT COMMENT '알림 번호' FIRST,
+    MODIFY COLUMN USER_NO   BIGINT       NOT NULL COMMENT '받는 사용자 번호 (FK 없음)' AFTER `NOTI_NO`,
+    MODIFY COLUMN NOTI_TYPE VARCHAR(20)  NOT NULL COMMENT '알림 종류 (SIGNUP/COMMENT/BATCH)' AFTER `USER_NO`,
+    MODIFY COLUMN MESSAGE   VARCHAR(500) NOT NULL COMMENT '알림 메시지' AFTER `NOTI_TYPE`,
+    MODIFY COLUMN LINK      VARCHAR(500) NULL COMMENT '알림 클릭 시 이동할 어드민 경로' AFTER `MESSAGE`,
+    MODIFY COLUMN READ_YN   CHAR(1)      NOT NULL DEFAULT 'N' COMMENT '읽음 여부 (Y/N)' AFTER `LINK`,
+    MODIFY COLUMN INP_DTTM  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '등록일시' AFTER `READ_YN`,
+    MODIFY COLUMN UPD_DTTM  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정일시' AFTER `INP_DTTM`,
+    COMMENT = '알림 (받는 사용자별로 저장, 30일 지나면 삭제)';
+
 -- #############################################################################
 -- 3단계: 빠진 PK·인덱스 추가
 -- #############################################################################
@@ -439,6 +471,11 @@ SET @ddl = IF((SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE T
                'ALTER TABLE contents_draft_tags ADD PRIMARY KEY (DRAFT_TAG_NO)',
                'DO 0');
 PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+-- noti_mst
+SET @ddl = IF((SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'noti_mst' AND CONSTRAINT_TYPE = 'PRIMARY KEY') = 0,
+               'ALTER TABLE noti_mst ADD PRIMARY KEY (NOTI_NO)',
+               'DO 0');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 -- 3-2. 인덱스 추가
 -- user_mst.uq_user_id
@@ -474,6 +511,11 @@ PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 -- contents_draft_tags.idx_draft_no
 SET @ddl = IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'contents_draft_tags' AND INDEX_NAME = 'idx_draft_no') = 0,
                'ALTER TABLE contents_draft_tags ADD KEY idx_draft_no (DRAFT_NO)',
+               'DO 0');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+-- noti_mst.idx_user_no
+SET @ddl = IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'noti_mst' AND INDEX_NAME = 'idx_user_no') = 0,
+               'ALTER TABLE noti_mst ADD KEY idx_user_no (USER_NO)',
                'DO 0');
 PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 

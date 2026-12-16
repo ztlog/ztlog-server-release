@@ -1,5 +1,6 @@
 package com.devlog.admin.service.user;
 
+import com.devlog.admin.service.noti.NotiService;
 import com.devlog.admin.service.user.dto.request.GrantChangeReqDto;
 import com.devlog.admin.service.user.dto.request.LoginReqDto;
 import com.devlog.admin.service.user.dto.request.PasswordChangeReqDto;
@@ -48,6 +49,7 @@ public class UserService {
     private final AuthenticationManager authenticationManager;
     private final TokenUtils tokenUtils;
     private final PasswordEncoder passwordEncoder;
+    private final NotiService notiService;
 
 
     /**
@@ -96,6 +98,7 @@ public class UserService {
         User user = User.created(reqDto.getUserId(), reqDto.getUsername(), encodedPassword, UserRole.USER.value(), UserStatus.PENDING);
 
         userRepository.save(user);
+        notiService.notifySignup(user);
     }
 
     /**

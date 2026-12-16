@@ -13,6 +13,9 @@
 -- 여러 번 실행해도 안전하다(IF EXISTS).
 -- =============================================================================
 
+-- 알림
+DROP TABLE IF EXISTS noti_mst;
+
 -- 초안
 DROP TABLE IF EXISTS contents_draft_tags;
 DROP TABLE IF EXISTS contents_draft;
