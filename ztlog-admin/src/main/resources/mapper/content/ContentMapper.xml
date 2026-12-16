@@ -122,7 +122,7 @@
                  inner join contents_dtl cd on cm.CTNT_NO = cd.CTNT_NO
                  left join contents_tags ct on cm.CTNT_NO = ct.CTNT_NO
                  left join tags_mst tm on ct.TAG_NO = tm.TAG_NO
-        where cm.CTNT_NO = #{ctntNp}
+        where cm.CTNT_NO = #{ctntNo}
         order by cm.CTNT_NO desc, tm.TAG_NO
     </select>
 

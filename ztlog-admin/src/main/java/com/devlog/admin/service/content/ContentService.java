@@ -96,7 +96,7 @@ public class ContentService {
     }
 
     /**
-     * 카테고리·태그별 컨텐츠 리스트 조회하기 (휴지통 포함)
+     * 카테고리·태그별 컨텐츠 리스트 조회하기 (deleted가 true면 휴지통 글만)
      *
      * @param page    페이지 번호
      * @param cateNo  카테고리 번호 (하위 카테고리 글 포함, null이면 전체)

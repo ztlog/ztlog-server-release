@@ -10,7 +10,6 @@ import java.util.Optional;
 
 @Mapper
 public interface ContentMapper {
-    // cateNos가 null이면 카테고리 조건 없이 전체 조회
     Integer selectCountContentList(@Param("cateNos") List<Long> cateNos, @Param("tagNo") Long tagNo, @Param("deleted") boolean deleted);
 
     List<ContentResDto> selectContentList(@Param("cateNos") List<Long> cateNos, @Param("tagNo") Long tagNo, @Param("deleted") boolean deleted,

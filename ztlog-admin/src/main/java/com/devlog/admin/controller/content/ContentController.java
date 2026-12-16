@@ -31,7 +31,10 @@ public class ContentController {
     /**
      * 컨텐츠 목록 조회하기
      *
-     * @param page 페이지 번호 (기본값 = 1)
+     * @param page    페이지 번호 (기본값 = 1)
+     * @param cateNo  카테고리 번호 (하위 카테고리 글 포함, 생략하면 전체)
+     * @param tagNo   태그 번호 (해당 태그가 달린 글만, 생략하면 전체)
+     * @param deleted true면 휴지통(소프트 삭제된 글) 목록, 삭제일 최신순 (기본값 = false)
      * @return 컨텐츠 리스트 반환
      */
     @Operation(summary = "컨텐츠 목록 조회", description = "컨텐츠 목록 조회")
@@ -167,9 +170,11 @@ public class ContentController {
     /**
      * 컨텐츠 검색하기
      *
-     * @param type 검색 옵션(제목, 제목+내용, 내용, 태크)
-     * @param param 검색 키워드
-     * @param page 페이지 번호
+     * @param type   검색 옵션(제목, 제목+내용, 내용, 태그)
+     * @param param  검색 키워드
+     * @param page   페이지 번호
+     * @param cateNo 카테고리 번호 (하위 카테고리 글 포함, 생략하면 전체)
+     * @param tagNo  태그 번호 (해당 태그가 달린 글만, 생략하면 전체)
      * @return 검색 결과 리스트
      */
     @Operation(summary = "컨텐츠 검색", description = "컨텐츠 검색")
