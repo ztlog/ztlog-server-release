@@ -66,6 +66,7 @@ public enum ResponseCode {
     NOT_FOUND_CATEGORY(404, "삭제되었거나 존재하지 않는 카테고리입니다."),
     NOT_FOUND_TAG(404, "삭제되었거나 존재하지 않는 태그입니다."),
     NOT_FOUND_USER(404, "사용자 정보를 찾을 수 없습니다."),
+    NOT_FOUND_PENDING_USER(404, "승인 대기 중인 사용자가 아닙니다."),
     NOT_FOUND_API(404, "요청한 주소를 찾을 수 없습니다."),
     NOT_FOUND_UPPER_CATEGORY(404, "상위 카테고리를 찾을 수 없습니다."),
     NOT_FOUND_DRAFT(404, "삭제되었거나 존재하지 않는 초안입니다."),

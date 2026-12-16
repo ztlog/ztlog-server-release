@@ -1,8 +1,10 @@
 package com.devlog.admin.service.user;
 
+import com.devlog.admin.service.user.dto.request.GrantChangeReqDto;
 import com.devlog.admin.service.user.dto.request.LoginReqDto;
 import com.devlog.admin.service.user.dto.request.PasswordChangeReqDto;
 import com.devlog.admin.service.user.dto.request.SignupReqDto;
+import com.devlog.admin.service.user.dto.response.ActiveUserResDto;
 import com.devlog.admin.service.user.dto.response.PendingUserResDto;
 import com.devlog.admin.service.user.dto.response.UserDetailDto;
 import com.devlog.admin.service.user.dto.response.UserResDto;
@@ -91,7 +93,7 @@ public class UserService {
 
         // 비밀번호 암호화 및 사용자 생성
         String encodedPassword = passwordEncoder.encode(reqDto.getPassword());
-        User user = User.created(reqDto.getUserId(), reqDto.getUsername(), encodedPassword, UserRole.ADMIN.value(), UserStatus.PENDING);
+        User user = User.created(reqDto.getUserId(), reqDto.getUsername(), encodedPassword, UserRole.USER.value(), UserStatus.PENDING);
 
         userRepository.save(user);
     }
@@ -156,6 +158,43 @@ public class UserService {
         return userRepository.findAllByStatusOrderByUserNoDesc(UserStatus.PENDING).stream()
                 .map(PendingUserResDto::of)
                 .toList();
+    }
+
+    /**
+     * 가입 거절
+     * 승인 대기(PENDING) 계정만 대상이며, 같은 ID로 다시 가입할 수 있도록 계정을 삭제한다.
+     *
+     * @param userNo 거절할 사용자 번호
+     */
+    public void rejectUser(Long userNo) {
+        User user = userRepository.findById(userNo)
+                .filter(found -> UserStatus.PENDING.equals(found.getStatus()))
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_PENDING_USER));
+        userRepository.delete(user);
+    }
+
+    /**
+     * 승인된 사용자 목록 조회
+     *
+     * @return 승인된(ACTIVE) 사용자 리스트
+     */
+    @Transactional(readOnly = true)
+    public List<ActiveUserResDto> getActiveUserList() {
+        return userRepository.findAllByStatusOrderByUserNoDesc(UserStatus.ACTIVE).stream()
+                .map(ActiveUserResDto::of)
+                .toList();
+    }
+
+    /**
+     * 권한 변경
+     *
+     * @param userNo 권한을 바꿀 사용자 번호
+     * @param reqDto 권한 변경 요청 정보
+     */
+    public void changeGrant(Long userNo, GrantChangeReqDto reqDto) {
+        User user = userRepository.findById(userNo)
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_USER));
+        user.changeGrant(UserRole.valueOf(reqDto.getGrant()).value());
     }
 
     /**
