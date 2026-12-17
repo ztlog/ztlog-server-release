@@ -2,6 +2,7 @@
 
 > 물리적 FK 제약 없음. 참조 무결성은 애플리케이션(JPA) 레이어에서 관리.
 > `BaseTimeEntity` 상속 테이블은 `INP_DTTM`, `UPD_DTTM` 컬럼을 공통으로 가짐.
+> 전체 DDL은 `sql/setup.sql`(여러 번 실행해도 안전). `sql/rollback.sql`은 테이블을 데이터와 함께 모두 삭제한다.
 
 ---
 
@@ -21,6 +22,7 @@
 | `contents_cmmt_stats` | — (MyBatis) | 게시글 댓글 수 |
 | `contents_draft` | `ContentDraft` | 게시글 초안 (발행 시 삭제) |
 | `contents_draft_tags` | `ContentDraftTag` | 초안-태그 연결 |
+| `noti_mst` | `Noti` | 알림 |
 
 ---
 
@@ -34,7 +36,7 @@
 | `USER_ID` | VARCHAR | UNIQUE | 로그인 아이디 |
 | `USERNAME` | VARCHAR | | 표시명 |
 | `PASSWORD` | VARCHAR | | Pbkdf2 암호화 비밀번호 |
-| `GRANT` | VARCHAR | | 권한 (`ADMIN`) |
+| `GRANT` | VARCHAR | | 권한 (`ADMIN` / `USER`) |
 | `STATUS` | VARCHAR(20) | NOT NULL | 계정 상태 (`PENDING` / `ACTIVE`) |
 | `INP_DTTM` | DATETIME | | 생성일시 |
 | `UPD_DTTM` | DATETIME | | 수정일시 |
@@ -72,7 +74,9 @@
 | `INP_DTTM` | DATETIME | | 생성일시 |
 | `UPD_DTTM` | DATETIME | | 수정일시 |
 
-> `@SoftDelete(columnName = "DELETED_YN")` — 물리 삭제 없이 논리 삭제 처리
+> `@SoftDelete(columnName = "DELETED_YN")` — 일반 삭제는 `DELETED_YN = 'Y'`로 갱신하는 소프트 삭제(휴지통 이동).
+> 소프트 삭제 시 태그 연결(`contents_tags`)과 본문(`contents_dtl`)은 복구를 위해 남기고, 조회·집계에서는 `DELETED_YN = 'N'`인 글만 쓴다.
+> 물리 삭제는 휴지통의 완전 삭제에서만 하며, 이때 `contents_dtl`·`contents_tags`·`contents_view_stats`·`contents_cmmt_stats`·수정 초안을 함께 지운다. `contents_daily_stats`·`tags_mst`·`file_mst`는 남긴다.
 
 ---
 
@@ -89,7 +93,7 @@
 | `INP_USER` | VARCHAR | NOT NULL | 등록자 |
 
 > `@MapsId`: `contents_mst`와 PK를 공유. 1:1 관계이며 별도 JOIN 키 없음.
-> 파일 정보는 등록·수정·초안 발행 시 저장되며, 수정 시 null로 들어온 항목은 기존 값을 유지한다.
+> 파일(썸네일) 정보는 등록·수정·초안 발행 시 요청 값으로 덮어쓰며, null·빈 문자열은 썸네일 없음으로 보고 null로 저장한다.
 
 ---
 
@@ -206,6 +210,23 @@
 
 ---
 
+### noti_mst
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| `NOTI_NO` | BIGINT | PK, AUTO_INCREMENT | 알림 번호 |
+| `USER_NO` | BIGINT | NOT NULL | 받는 사용자 번호 (앱 레벨 참조) |
+| `NOTI_TYPE` | VARCHAR(20) | NOT NULL | 알림 종류 (`SIGNUP` / `COMMENT` / `BATCH`) |
+| `MESSAGE` | VARCHAR(500) | NOT NULL | 알림 메시지 |
+| `LINK` | VARCHAR(500) | | 클릭 시 이동할 어드민 경로 |
+| `READ_YN` | CHAR(1) | NOT NULL | 읽음 여부 (`Y` / `N`) |
+| `INP_DTTM` | DATETIME | NOT NULL | 생성일시 |
+| `UPD_DTTM` | DATETIME | NOT NULL | 수정일시 |
+
+> 받는 사용자마다 한 행씩 저장해 읽음 상태를 사용자별로 관리한다. `StatsScheduler`가 매일 05:00에 30일 지난 알림을 삭제한다.
+
+---
+
 ## 관계도 (텍스트 ERD)
 
 ```
@@ -231,8 +252,10 @@ contents_mst   (1) ──── (0..1) contents_draft  (CTNT_NO, 앱 레벨, 신
 cate_mst       ──── contents_draft (CATE_NO, 앱 레벨)
 contents_draft (1) ──── (N) contents_draft_tags
 tags_mst       (1) ──── (N) contents_draft_tags (TAG_NO, nullable)
+
+user_mst (1) ──── (N) noti_mst (USER_NO, 앱 레벨)
 ```
 
 ---
 
-*작성일: 2026-05-18 / 수정일: 2026-12-08*
+*작성일: 2026-05-18 / 수정일: 2026-12-17*

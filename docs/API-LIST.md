@@ -13,11 +13,14 @@
 | 메서드 | 경로 | 인증 | 설명 |
 |---|---|---|---|
 | `GET` | `/api/v1/user/info` | 🔒 | 어드민 정보 조회 |
-| `POST` | `/api/v1/user/signup` | - | 회원가입 (PENDING 상태로 생성) |
+| `POST` | `/api/v1/user/signup` | - | 회원가입 |
 | `POST` | `/api/v1/user/login` | - | 로그인 → JWT 토큰 반환 |
 | `POST` | `/api/v1/user/logout` | 🔒 | 로그아웃 |
 | `GET` | `/api/v1/user/pending` | 🔒 ADMIN | 승인 대기(PENDING) 사용자 목록 조회 |
 | `PATCH` | `/api/v1/user/{userNo}/approve` | 🔒 ADMIN | 회원가입 승인 (PENDING → ACTIVE) |
+| `DELETE` | `/api/v1/user/{userNo}/reject` | 🔒 ADMIN | 회원가입 거절 |
+| `GET` | `/api/v1/user/list` | 🔒 | 승인된 사용자 목록 조회 |
+| `PATCH` | `/api/v1/user/{userNo}/grant` | 🔒 | 사용자 권한 변경 |
 | `PATCH` | `/api/v1/user/password` | 🔒 | 비밀번호 변경 (현재 비밀번호 확인) |
 | `DELETE` | `/api/v1/user/withdraw` | 🔒 | 회원탈퇴 |
 
@@ -27,12 +30,14 @@
 
 | 메서드 | 경로 | 인증 | 설명 |
 |---|---|---|---|
-| `GET` | `/api/v1/contents` | 🔒 | 컨텐츠 목록 조회 (`?page=1&cateNo=`, `cateNo`는 선택·하위 카테고리 글 포함) |
+| `GET` | `/api/v1/contents` | 🔒 | 컨텐츠 목록 조회 (`?page=1&cateNo=&tagNo=&deleted=`) |
 | `GET` | `/api/v1/contents/{ctntNo}` | 🔒 | 컨텐츠 상세 조회 |
-| `GET` | `/api/v1/contents/search` | 🔒 | 컨텐츠 검색 (`?type=&param=&page=1&cateNo=`, `cateNo`는 선택·하위 카테고리 글 포함) |
+| `GET` | `/api/v1/contents/search` | 🔒 | 컨텐츠 검색 (`?type=&param=&page=1&cateNo=&tagNo=`) |
 | `POST` | `/api/v1/contents` | 🔒 | 컨텐츠 등록 |
 | `PUT` | `/api/v1/contents` | 🔒 | 컨텐츠 수정 |
-| `DELETE` | `/api/v1/contents/{ctntNo}` | 🔒 | 컨텐츠 삭제 (소프트 삭제, 해당 글의 수정 초안도 함께 삭제) |
+| `DELETE` | `/api/v1/contents/{ctntNo}` | 🔒 | 컨텐츠 삭제 (소프트 삭제) |
+| `PATCH` | `/api/v1/contents/{ctntNo}/restore` | 🔒 | 컨텐츠 복구 (`?cateNo=`) |
+| `DELETE` | `/api/v1/contents/{ctntNo}/permanent` | 🔒 | 컨텐츠 완전 삭제 |
 
 **검색 타입 (`type`)**: `TITLE` / `TITLE_CONTENT` / `CONTENT` / `TAG`
 
@@ -103,6 +108,16 @@
 | `POST` | `/api/v1/stats/comments/sync` | 🔒 | 실시간 댓글 통계 업데이트 |
 | `POST` | `/api/v1/stats/views/total` | 🔒 | 누적 조회수 합산 업데이트 |
 | `POST` | `/api/v1/stats/views/raw` | 🔒 | 조회수 로우 데이터 추출 |
+
+---
+
+### 알림 (`/api/v1/noti`)
+
+| 메서드 | 경로 | 인증 | 설명 |
+|---|---|---|---|
+| `GET` | `/api/v1/noti` | 🔒 | 알림 목록 조회 |
+| `PATCH` | `/api/v1/noti/{notiNo}/read` | 🔒 | 알림 읽음 처리 |
+| `PATCH` | `/api/v1/noti/read` | 🔒 | 알림 전체 읽음 처리 |
 
 ---
 
@@ -194,4 +209,4 @@
 
 ---
 
-*작성일: 2026-05-18 / 수정일: 2026-12-08*
+*작성일: 2026-05-18 / 수정일: 2026-12-16*
