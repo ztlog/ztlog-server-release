@@ -62,9 +62,9 @@ public class ContentDraft extends BaseTimeEntity {
                 .ctntSubTitle(subTitle)
                 .ctntBody(body)
                 .category(category)
-                .ctntPath(path)
-                .ctntName(name)
-                .ctntExt(ext)
+                .ctntPath(ContentDetail.blankToNull(path))
+                .ctntName(ContentDetail.blankToNull(name))
+                .ctntExt(ContentDetail.blankToNull(ext))
                 .inpUser(inpUser)
                 .build();
     }
@@ -75,9 +75,9 @@ public class ContentDraft extends BaseTimeEntity {
         this.ctntSubTitle = subTitle;
         this.ctntBody = body;
         this.category = category;
-        this.ctntPath = path;
-        this.ctntName = name;
-        this.ctntExt = ext;
+        this.ctntPath = ContentDetail.blankToNull(path);
+        this.ctntName = ContentDetail.blankToNull(name);
+        this.ctntExt = ContentDetail.blankToNull(ext);
         this.inpUser = inpUser;
     }
 

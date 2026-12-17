@@ -2,6 +2,37 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Config 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.devlog.admin.mapper.content.ContentMapper">
 
+    <!-- 카테고리 필터: 고른 카테고리와 하위 카테고리 번호 목록 (null이면 조건 없음) -->
+    <sql id="cateCondition">
+        <if test="cateNos != null">
+            and cm.CATE_NO in
+            <foreach collection="cateNos" item="cateNo" open="(" separator="," close=")">#{cateNo}</foreach>
+        </if>
+    </sql>
+
+    <sql id="tagCondition">
+        <if test="tagNo != null">
+            and exists (select 1
+                        from contents_tags fct
+                        where fct.CTNT_NO = cm.CTNT_NO
+                          and fct.TAG_NO = #{tagNo})
+        </if>
+    </sql>
+
+    <sql id="deletedCondition">
+        <choose>
+            <when test="deleted">cm.DELETED_YN = 'Y'</when>
+            <otherwise>cm.DELETED_YN = 'N'</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="listOrder">
+        <choose>
+            <when test="deleted">cm.UPD_DTTM desc, cm.CTNT_NO desc</when>
+            <otherwise>cm.CTNT_NO desc</otherwise>
+        </choose>
+    </sql>
+
     <resultMap id="ContentListMap" type="ContentResDto">
         <result column="CTNT_NO" property="ctntNo"/>
         <result column="CTNT_TITLE" property="title"/>
@@ -41,7 +72,9 @@
         select
             count(cm.CTNT_NO)
         from contents_mst cm
-        where cm.DELETED_YN = 'N'
+        where <include refid="deletedCondition"/>
+        <include refid="cateCondition"/>
+        <include refid="tagCondition"/>
     </select>
     <select id="selectContentList" resultMap="ContentListMap">
         select
@@ -54,17 +87,18 @@
             tm.TAG_NAME,
             cm.INP_DTTM,
             cm.UPD_DTTM
-        <!-- 태그 JOIN 결과를 RowBounds로 자르면 offset이 태그 행 단위로 계산돼 페이지가 겹치므로, 게시물을 먼저 페이징한 뒤 태그를 붙인다 -->
         from (
-                 select CTNT_NO, CTNT_TITLE, CTNT_SUBTITLE, INP_USER, DELETED_YN, INP_DTTM, UPD_DTTM
-                 from contents_mst
-                 where DELETED_YN = 'N'
-                 order by CTNT_NO desc
+                 select cm.CTNT_NO, cm.CTNT_TITLE, cm.CTNT_SUBTITLE, cm.INP_USER, cm.DELETED_YN, cm.INP_DTTM, cm.UPD_DTTM
+                 from contents_mst cm
+                 where <include refid="deletedCondition"/>
+                 <include refid="cateCondition"/>
+                 <include refid="tagCondition"/>
+                 order by <include refid="listOrder"/>
                  limit #{limit} offset #{offset}
              ) cm
                  left join contents_tags ct on cm.CTNT_NO = ct.CTNT_NO
                  left join tags_mst tm on ct.TAG_NO = tm.TAG_NO
-        order by cm.CTNT_NO desc, tm.TAG_NO
+        order by <include refid="listOrder"/>, tm.TAG_NO
     </select>
 
     <select id="selectContent" resultMap="ContentMap">
@@ -87,7 +121,7 @@
                  inner join contents_dtl cd on cm.CTNT_NO = cd.CTNT_NO
                  left join contents_tags ct on cm.CTNT_NO = ct.CTNT_NO
                  left join tags_mst tm on ct.TAG_NO = tm.TAG_NO
-        where cm.CTNT_NO = #{ctntNp}
+        where cm.CTNT_NO = #{ctntNo}
         order by cm.CTNT_NO desc, tm.TAG_NO
     </select>
 
@@ -101,6 +135,8 @@
         left join contents_tags ct on cm.CTNT_NO = ct.CTNT_NO
         left join tags_mst tm on ct.TAG_NO = tm.TAG_NO
         where cm.DELETED_YN = 'N'
+        <include refid="cateCondition"/>
+        <include refid="tagCondition"/>
         <choose>
             <when test="type.name() == 'TITLE'">
                 and cm.CTNT_TITLE like concat('%', #{param}, '%')
@@ -129,7 +165,6 @@
             tm.TAG_NAME,
             cm.INP_DTTM,
             cm.UPD_DTTM
-        <!-- 검색 조건으로 게시물을 먼저 페이징한 뒤 태그를 붙인다 (태그 검색도 EXISTS로 걸러서 매칭된 게시물의 태그는 전부 내려감) -->
         from (
                  select cm.CTNT_NO, cm.CTNT_TITLE, cm.CTNT_SUBTITLE, cm.INP_USER, cm.DELETED_YN, cm.INP_DTTM, cm.UPD_DTTM
                  from contents_mst cm
@@ -137,6 +172,8 @@
                      inner join contents_dtl cd on cm.CTNT_NO = cd.CTNT_NO
                  </if>
                  where cm.DELETED_YN = 'N'
+                 <include refid="cateCondition"/>
+                 <include refid="tagCondition"/>
                  <choose>
                      <when test="type.name() == 'TITLE'">
                          and cm.CTNT_TITLE like concat('%', #{param}, '%')
@@ -163,5 +200,45 @@
                  left join tags_mst tm on ct.TAG_NO = tm.TAG_NO
         order by cm.CTNT_NO desc, tm.TAG_NO
     </select>
+
+    <select id="existsDeletedContent" resultType="boolean">
+        select exists(select 1 from contents_mst where CTNT_NO = #{ctntNo} and DELETED_YN = 'Y')
+    </select>
+
+    <select id="selectExpiredDeletedCtntNos" resultType="long">
+        select CTNT_NO from contents_mst where DELETED_YN = 'Y' and UPD_DTTM <![CDATA[<]]> #{baseDttm}
+    </select>
+
+    <select id="selectCateNoOfContent" resultType="long">
+        select CATE_NO from contents_mst where CTNT_NO = #{ctntNo}
+    </select>
+
+    <update id="restoreDeletedContent">
+        update contents_mst
+        set DELETED_YN = 'N',
+            CATE_NO    = #{cateNo}
+        where CTNT_NO = #{ctntNo}
+          and DELETED_YN = 'Y'
+    </update>
+
+    <delete id="deleteContentTagsByCtntNo">
+        delete from contents_tags where CTNT_NO = #{ctntNo}
+    </delete>
+
+    <delete id="deleteContentViewStatsByCtntNo">
+        delete from contents_view_stats where CTNT_NO = #{ctntNo}
+    </delete>
+
+    <delete id="deleteContentCmmtStatsByCtntNo">
+        delete from contents_cmmt_stats where CTNT_NO = #{ctntNo}
+    </delete>
+
+    <delete id="deleteContentDtlByCtntNo">
+        delete from contents_dtl where CTNT_NO = #{ctntNo}
+    </delete>
+
+    <delete id="deleteDeletedContentMst">
+        delete from contents_mst where CTNT_NO = #{ctntNo} and DELETED_YN = 'Y'
+    </delete>
 
 </mapper>

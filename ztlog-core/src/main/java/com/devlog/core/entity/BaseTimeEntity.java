@@ -28,4 +28,11 @@ public abstract class BaseTimeEntity {
     @Column(name = "UPD_DTTM", nullable = false)
     private LocalDateTime updDttm;
 
+    /**
+     * 이 엔티티의 컬럼이 바뀌지 않아도 수정일을 갱신한다.
+     */
+    protected void markModified() {
+        this.updDttm = LocalDateTime.now();
+    }
+
 }

@@ -16,6 +16,13 @@ public class GiscusDataResDto {
         return Collections.emptyList();
     }
 
+    public PageInfo getPageInfo() {
+        if (data != null && data.repository != null && data.repository.discussions != null) {
+            return data.repository.discussions.pageInfo;
+        }
+        return null;
+    }
+
     @Data
     public static class GiscusData {
         private Repository repository;
@@ -28,7 +35,14 @@ public class GiscusDataResDto {
 
     @Data
     public static class Discussions {
+        private PageInfo pageInfo;
         private List<Node> nodes;
+    }
+
+    @Data
+    public static class PageInfo {
+        private boolean hasNextPage;
+        private String endCursor;
     }
 
     @Data

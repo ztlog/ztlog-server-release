@@ -3,7 +3,7 @@ package com.devlog.core.entity.content;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.util.Objects;
+import org.springframework.util.StringUtils;
 
 @Getter
 @Entity
@@ -58,18 +58,20 @@ public class ContentDetail {
     }
 
     /**
-     * 파일 정보 변경. null로 들어온 항목은 기존 값을 유지한다.
+     * 파일(썸네일) 정보 변경
      */
     public void updateFile(String path, String name, String ext) {
-        if (!Objects.isNull(path)) {
-            this.ctntPath = path;
+        this.ctntPath = blankToNull(path);
+        this.ctntName = blankToNull(name);
+        this.ctntExt = blankToNull(ext);
+    }
+
+    /** 빈 문자열은 null로 맞추기 */
+    static String blankToNull(String value) {
+        if (!StringUtils.hasText(value)) {
+            return null;
         }
-        if (!Objects.isNull(name)) {
-            this.ctntName = name;
-        }
-        if (!Objects.isNull(ext)) {
-            this.ctntExt = ext;
-        }
+        return value;
     }
 
 }

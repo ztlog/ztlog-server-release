@@ -63,4 +63,8 @@ public class User extends BaseTimeEntity {
         this.password = encodedPassword;
     }
 
+    public void changeGrant(String role) {
+        this.grant = role;
+    }
+
 }

@@ -67,33 +67,33 @@ public class FileService {
         // null 체크
         if (file == null || file.isEmpty()) {
             log.warn("File upload validation failed: file is null or empty");
-            throw new ValidationException("파일이 비어있습니다", ResponseCode.INVALID_DATA_ERROR);
+            throw new ValidationException(ResponseCode.INVALID_EMPTY_FILE);
         }
 
         // 파일 크기 체크 (10MB)
         if (file.getSize() > CommonConstants.MAX_FILE_SIZE) {
             log.warn("File upload validation failed: file size {} exceeds limit {}", file.getSize(), CommonConstants.MAX_FILE_SIZE);
-            throw new ValidationException("파일 크기가 제한을 초과했습니다", ResponseCode.PAYLOAD_TOO_LARGE_ERROR);
+            throw new ValidationException(ResponseCode.PAYLOAD_TOO_LARGE_ERROR);
         }
 
         // Content-Type 체크
         String contentType = file.getContentType();
         if (contentType == null || !CommonConstants.ALLOWED_IMAGE_CONTENT_TYPES.contains(contentType.toLowerCase())) {
             log.warn("File upload validation failed: unsupported content type {}", contentType);
-            throw new ValidationException("지원하지 않는 파일 형식입니다", ResponseCode.UNSUPPORTED_MEDIA_TYPE_ERROR);
+            throw new ValidationException(ResponseCode.UNSUPPORTED_MEDIA_TYPE_ERROR);
         }
 
         // 파일 확장자 체크
         String filename = file.getOriginalFilename();
         if (filename == null || !filename.contains(".")) {
             log.warn("File upload validation failed: no file extension");
-            throw new ValidationException("파일 확장자가 없습니다", ResponseCode.UNSUPPORTED_MEDIA_TYPE_ERROR);
+            throw new ValidationException(ResponseCode.UNSUPPORTED_FILE_NO_EXTENSION);
         }
 
         String extension = extractFileExtension(filename);
         if (!CommonConstants.ALLOWED_IMAGE_EXTENSIONS.contains(extension)) {
             log.warn("File upload validation failed: unsupported extension {}", extension);
-            throw new ValidationException("지원하지 않는 파일 확장자입니다", ResponseCode.UNSUPPORTED_MEDIA_TYPE_ERROR);
+            throw new ValidationException(ResponseCode.UNSUPPORTED_FILE_EXTENSION);
         }
     }
 

@@ -53,7 +53,7 @@ public class CategoryService {
      */
     public ContentListResDto getCategoryContentList(Integer cateNo, Integer page) {
         if (!categoryRepository.existsById(Long.valueOf(cateNo))) {
-            throw new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage());
+            throw new DataNotFoundException(ResponseCode.NOT_FOUND_CATEGORY);
         }
         Page<Content> contentPage = contentRepository.findAllByCategoryCateNo(Long.valueOf(cateNo), pageUtils.getPageable(page, Content.class));
         return ContentListResDto.of(contentPage);

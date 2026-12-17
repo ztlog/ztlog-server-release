@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class TokenUtils {
 
     private static final String USER_ID = "USER_ID";
-    // 리프레시 토큰에 넣는 비밀번호 지문 클레임. 비밀번호가 바뀌면 지문이 달라져 기존 리프레시 토큰으로 재발급할 수 없다.
+    // 리프레시 토큰에 넣는 비밀번호 지문 클레임
     private static final String PASSWORD_FINGERPRINT = "PWF";
 
     private final UserRepository userRepository;
@@ -118,7 +118,7 @@ public class TokenUtils {
     public String getUserIdFromHeader(HttpServletRequest request) {
         String bearerToken = request.getHeader(CommonConstants.AUTHORIZATION_HEADER);
 
-        // 1. 유효성 검증 (Early Return)
+        // 1. 유효성 검증
         if (!StringUtils.hasText(bearerToken) || !bearerToken.startsWith(CommonConstants.BEARER_PREFIX)) {
             log.warn("[TokenUtils] INVALID TOKEN ERROR: Bearer prefix missing or empty");
             throw new JwtException("INVALID_TOKEN");
@@ -207,7 +207,6 @@ public class TokenUtils {
 
     /**
      * 리프레시 토큰으로 새 토큰 발급 후 응답 헤더에 세팅
-     * 액세스 토큰 만료 시 필터에서 호출
      *
      * @param request  요청
      * @param response 응답
@@ -251,7 +250,6 @@ public class TokenUtils {
 
     /**
      * 리프레시 토큰의 비밀번호 지문이 현재 비밀번호의 지문과 같은지 확인.
-     * 지문이 없는 토큰(이 기능 도입 전에 발급된 토큰)도 거부한다.
      */
     private boolean isPasswordUnchanged(String refreshToken, String userId) {
         String tokenFingerprint = Jwts.parserBuilder()
@@ -270,7 +268,6 @@ public class TokenUtils {
 
     /**
      * 사용자의 현재 비밀번호(암호화된 값)로 지문 생성. 사용자가 없으면 null.
-     * JWT 서명 키로 HMAC을 계산하므로 토큰에 노출돼도 비밀번호 해시를 알아낼 수 없다.
      */
     private String findPasswordFingerprint(String userId) {
         return userRepository.findOptionalByUserId(userId)
@@ -289,7 +286,7 @@ public class TokenUtils {
         }
     }
 
-    // 로그 기록 및 예외 발생을 공통화 (선택 사항)
+    // 로그 기록 및 예외 발생을 공통화
     private String handleJwtException(String type, String message, Exception e) {
         log.warn("[TokenUtils] {} JWT Token - {}", type, e.getMessage());
         throw new JwtException(message);

@@ -1,5 +1,7 @@
 package com.devlog.admin.scheduler;
 
+import com.devlog.admin.service.content.ContentService;
+import com.devlog.admin.service.noti.NotiService;
 import com.devlog.admin.service.stats.CommentStatsService;
 import com.devlog.admin.service.stats.ViewStatsService;
 import com.devlog.core.common.utils.DateUtils;
@@ -15,15 +17,15 @@ public class StatsScheduler {
 
     private final ViewStatsService viewStatsService;
     private final CommentStatsService commentStatsService;
+    private final NotiService notiService;
+    private final ContentService contentService;
 
     /**
      * 매일 새벽 2시 - 전날 일별 조회수 통계 수집
      */
     @Scheduled(cron = "0 0 2 * * *", zone = "Asia/Seoul")
     public void collectDailyGrowthStats() {
-        log.info("[Scheduler] 일별 조회수 통계 수집 시작");
-        viewStatsService.collectDailyGrowthStats();
-        log.info("[Scheduler] 일별 조회수 통계 수집 완료");
+        runBatch("일별 조회수 통계 수집", viewStatsService::collectDailyGrowthStats);
     }
 
     /**
@@ -31,9 +33,7 @@ public class StatsScheduler {
      */
     @Scheduled(cron = "0 0 3 * * *", zone = "Asia/Seoul")
     public void syncAllCommentStats() {
-        log.info("[Scheduler] 댓글 수 동기화 시작");
-        commentStatsService.syncAllCommentStats();
-        log.info("[Scheduler] 댓글 수 동기화 완료");
+        runBatch("댓글 수 동기화", commentStatsService::syncAllCommentStats);
     }
 
     /**
@@ -43,9 +43,52 @@ public class StatsScheduler {
     public void collectWeeklyViewRawLogs() {
         String endDate = DateUtils.dateToString(DateUtils.yesterdayLocalDate());
         String startDate = DateUtils.dateToString(DateUtils.yesterdayLocalDate().minusDays(6));
-        log.info("[Scheduler] 조회수 로우 데이터 적재 시작: {} ~ {}", startDate, endDate);
-        viewStatsService.collectViewRawLogs(startDate, endDate);
-        log.info("[Scheduler] 조회수 로우 데이터 적재 완료");
+        runBatch("조회수 로우 데이터 적재(" + startDate + " ~ " + endDate + ")",
+                () -> viewStatsService.collectViewRawLogs(startDate, endDate));
+    }
+
+    /**
+     * 매일 새벽 5시 - 보관 기간(30일)이 지난 알림 삭제
+     */
+    @Scheduled(cron = "0 0 5 * * *", zone = "Asia/Seoul")
+    public void deleteExpiredNoti() {
+        try {
+            int deleted = notiService.deleteExpiredNoti();
+            log.info("[Scheduler] 지난 알림 삭제 완료: {}건", deleted);
+        } catch (Exception e) {
+            log.error("[Scheduler] 지난 알림 삭제 실패", e);
+        }
+    }
+
+    /**
+     * 매일 새벽 5시 30분 - 보관 기간(30일)이 지난 휴지통 게시물 완전 삭제
+     */
+    @Scheduled(cron = "0 30 5 * * *", zone = "Asia/Seoul")
+    public void deleteExpiredContents() {
+        try {
+            int deleted = contentService.deleteExpiredContents();
+            log.info("[Scheduler] 지난 휴지통 게시물 삭제 완료: {}건", deleted);
+        } catch (Exception e) {
+            log.error("[Scheduler] 지난 휴지통 게시물 삭제 실패", e);
+        }
+    }
+
+    /**
+     * 통계 배치를 실행하고, 실패하면 로그를 남기고 BATCH 알림을 만든다.
+     */
+    private void runBatch(String jobName, Runnable job) {
+        log.info("[Scheduler] {} 시작", jobName);
+        try {
+            job.run();
+            log.info("[Scheduler] {} 완료", jobName);
+        } catch (Exception e) {
+            log.error("[Scheduler] {} 실패", jobName, e);
+            try {
+                notiService.notifyBatchFailure(jobName);
+            } catch (Exception notiException) {
+                log.error("[Scheduler] {} 실패 알림 생성 실패", jobName, notiException);
+            }
+        }
     }
 
 }

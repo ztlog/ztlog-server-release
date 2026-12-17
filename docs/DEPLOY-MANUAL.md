@@ -135,6 +135,26 @@ services:
 
 ---
 
+## DB 스키마 반영
+
+워크플로는 DB 스키마를 바꾸지 않습니다. 테이블·컬럼이 바뀐 코드를 배포할 때는 **배포 전에** 해당 DB에 `sql/setup.sql`을 직접 실행합니다.
+
+```bash
+# 실행 전 백업
+mysqldump -u<user> -p ztlog_dev > backup_ztlog_dev.sql
+mysqldump -u<user> -p ztlog_prd > backup_ztlog_prd.sql
+
+# dev / prd
+mysql -u<user> -p --default-character-set=utf8mb4 ztlog_dev < sql/setup.sql
+mysql -u<user> -p --default-character-set=utf8mb4 ztlog_prd < sql/setup.sql
+```
+
+- 여러 번 실행해도 안전합니다(없는 테이블·컬럼·인덱스만 추가하고 정의를 맞춤).
+- 마지막 단계에서 더 이상 쓰지 않는 컬럼·테이블을 삭제하므로 반드시 백업 후 실행합니다.
+- 문제가 생기면 백업으로 복원합니다. `sql/rollback.sql`은 테이블을 데이터와 함께 모두 삭제하는 스크립트이므로 되돌리기 용도로 쓰지 않습니다.
+
+---
+
 ## 수동 배포 방법 (긴급 시)
 
 ```bash
@@ -168,4 +188,4 @@ docker logs -f ztlog-admin
 
 ---
 
-*작성일: 2026-05-18 / 수정일: 2026-12-08*
+*작성일: 2026-05-18 / 수정일: 2026-12-17*

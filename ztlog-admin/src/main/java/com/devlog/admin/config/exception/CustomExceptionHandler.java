@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -24,28 +25,36 @@ public class CustomExceptionHandler {
     @ExceptionHandler(DataNotFoundException.class)
     public ResponseEntity<Response<String>> handleDataNotFoundException(DataNotFoundException e) {
         log.warn("DataNotFoundException: {}", e.getMessage());
-        return Response.error(ResponseCode.NOT_FOUND_DATA, e.getMessage());
+        return Response.error(e.getResponseCode(), e.getMessage());
     }
 
     @ExceptionHandler(DataConflictException.class)
     public ResponseEntity<Response<String>> handleDataConflictException(DataConflictException e) {
         log.warn("DataConflictException: {}", e.getMessage());
-        return Response.error(ResponseCode.CONFLICT_USER_ERROR, e.getMessage());
+        return Response.error(e.getResponseCode(), e.getMessage());
     }
 
     @ExceptionHandler(InternalServerException.class)
     public ResponseEntity<Response<String>> handleInternalServerException(InternalServerException e) {
         log.error("InternalServerException: {}", e.getMessage());
-        return Response.error(ResponseCode.INTERNAL_SERVER_ERROR, e.getMessage());
+        return Response.error(e.getResponseCode(), e.getMessage());
     }
 
     @ExceptionHandler(JwtException.class)
     public ResponseEntity<Response<String>> handleJwtException(JwtException e) {
         log.warn("JwtException: {}", e.getMessage());
-        ResponseCode responseCode = e.getMessage().contains("EXPIRED")
-                ? ResponseCode.UNAUTHORIZED_EXPIRED_TOKEN
-                : ResponseCode.UNAUTHORIZED_INVALID_TOKEN;
+        ResponseCode responseCode = ResponseCode.UNAUTHORIZED_INVALID_TOKEN;
+        if (e.getMessage().contains("EXPIRED")) {
+            responseCode = ResponseCode.UNAUTHORIZED_EXPIRED_TOKEN;
+        }
         return Response.error(responseCode);
+    }
+
+    // @Secured 거부 시 403 응답
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Response<String>> handleAccessDeniedException(AccessDeniedException e) {
+        log.warn("AccessDeniedException: {}", e.getMessage());
+        return Response.error(ResponseCode.FORBIDDEN);
     }
 
     @ExceptionHandler(ValidationException.class)

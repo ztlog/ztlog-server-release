@@ -13,6 +13,10 @@ public class DataConflictException extends CoreException{
         super(message, code);
     }
 
+    public DataConflictException(ResponseCode code) {
+        super(code);
+    }
+
     public DataConflictException(String message) {
         super(message, ResponseCode.CONFLICT_DATA_ERROR);
     }

@@ -94,6 +94,10 @@ public class ContentListResDto {
         @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = CommonConstants.DEFAULT_DATETIME_FORMAT, timezone = "Asia/Seoul")
         private LocalDateTime inpDttm;
 
+        @Schema(description = "게시물 수정일시 (본문만 수정한 경우 포함)")
+        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = CommonConstants.DEFAULT_DATETIME_FORMAT, timezone = "Asia/Seoul")
+        private LocalDateTime updDttm;
+
         public static ContentMainDto of(Content content) {
             return ContentMainDto.builder()
                     .ctntNo(content.getCtntNo())
@@ -103,6 +107,7 @@ public class ContentListResDto {
                     .tags(TagInfoDto.toTagResDtoList(content.getContentTags()))
                     .inpUser(content.getInpUser())
                     .inpDttm(content.getInpDttm())
+                    .updDttm(content.getUpdDttm())
                     .build();
         }
     }

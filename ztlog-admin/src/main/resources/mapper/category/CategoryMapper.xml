@@ -31,7 +31,7 @@
             cm.INP_USER,
             cm.INP_DTTM,
             cm.UPD_DTTM,
-            (SELECT COUNT(*) FROM contents_mst ct WHERE ct.CATE_NO = cm.CATE_NO) AS contentCount
+            (SELECT COUNT(*) FROM contents_mst ct WHERE ct.CATE_NO = cm.CATE_NO AND ct.DELETED_YN = 'N') AS contentCount
         FROM cate_mst cm
         WHERE cm.UPPER_CATE_NO IS NULL
         ORDER BY cm.DISP_ORD
@@ -48,10 +48,14 @@
             cm.INP_USER,
             cm.INP_DTTM,
             cm.UPD_DTTM,
-            (SELECT COUNT(*) FROM contents_mst ct WHERE ct.CATE_NO = cm.CATE_NO) AS contentCount
+            (SELECT COUNT(*) FROM contents_mst ct WHERE ct.CATE_NO = cm.CATE_NO AND ct.DELETED_YN = 'N') AS contentCount
         FROM cate_mst cm
         WHERE cm.UPPER_CATE_NO = #{cateNo}
         ORDER BY cm.DISP_ORD
+    </select>
+
+    <select id="selectCountDeletedContentByCateNo" resultType="int">
+        SELECT COUNT(*) FROM contents_mst WHERE CATE_NO = #{cateNo} AND DELETED_YN = 'Y'
     </select>
 
     <select id="selectCategory" resultType="CategoryResDto">

@@ -1,8 +1,11 @@
 package com.devlog.admin.service.user;
 
+import com.devlog.admin.service.noti.NotiService;
+import com.devlog.admin.service.user.dto.request.GrantChangeReqDto;
 import com.devlog.admin.service.user.dto.request.LoginReqDto;
 import com.devlog.admin.service.user.dto.request.PasswordChangeReqDto;
 import com.devlog.admin.service.user.dto.request.SignupReqDto;
+import com.devlog.admin.service.user.dto.response.ActiveUserResDto;
 import com.devlog.admin.service.user.dto.response.PendingUserResDto;
 import com.devlog.admin.service.user.dto.response.UserDetailDto;
 import com.devlog.admin.service.user.dto.response.UserResDto;
@@ -11,6 +14,7 @@ import com.devlog.core.common.enumulation.ResponseCode;
 import com.devlog.core.common.enumulation.UserRole;
 import com.devlog.core.common.enumulation.UserStatus;
 import com.devlog.core.common.utils.TokenUtils;
+import com.devlog.core.config.exception.CoreException;
 import com.devlog.core.config.exception.DataConflictException;
 import com.devlog.core.config.exception.DataNotFoundException;
 import com.devlog.core.config.exception.InternalServerException;
@@ -45,6 +49,7 @@ public class UserService {
     private final AuthenticationManager authenticationManager;
     private final TokenUtils tokenUtils;
     private final PasswordEncoder passwordEncoder;
+    private final NotiService notiService;
 
 
     /**
@@ -56,20 +61,22 @@ public class UserService {
     @Transactional(readOnly = true)
     public UserResDto getUserInfo(HttpServletRequest request) {
         try {
-            // 2. 헤더에서 유저 ID 추출 (내부에서 인코딩 문제 여부 확인 필요)
+            // 2. 헤더에서 유저 ID 추출
             String userId = tokenUtils.getUserIdFromHeader(request);
 
-            // 3. 유저 조회 및 DTO 변환 (Optional 사용 최적화)
+            // 3. 유저 조회 및 DTO 변환
             return userRepository.findOptionalByUserId(userId)
                     .map(UserResDto::of)
-                    .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                    .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_USER));
 
         } catch (JwtException e) {
             log.error("[TokenService] JWT exception in service layer: {}", e.getMessage());
             throw e;
+        } catch (CoreException e) {
+            throw e;
         } catch (Exception e) {
             log.error("[TokenService] Unexpected error while retrieving user info", e);
-            throw new InternalServerException("사용자 정보 조회 중 알 수 없는 오류가 발생했습니다.");
+            throw new InternalServerException(ResponseCode.USER_INFO_ERROR);
         }
 
     }
@@ -82,14 +89,15 @@ public class UserService {
     public void signupUser(SignupReqDto reqDto) {
         // 중복 사용자 검증
         if (userRepository.existsByUserId(reqDto.getUserId())) {
-            throw new DataConflictException(ResponseCode.CONFLICT_USER_ERROR.getMessage());
+            throw new DataConflictException(ResponseCode.CONFLICT_USER_ERROR);
         }
 
         // 비밀번호 암호화 및 사용자 생성
         String encodedPassword = passwordEncoder.encode(reqDto.getPassword());
-        User user = User.created(reqDto.getUserId(), reqDto.getUsername(), encodedPassword, UserRole.ADMIN.value(), UserStatus.PENDING);
+        User user = User.created(reqDto.getUserId(), reqDto.getUsername(), encodedPassword, UserRole.USER.value(), UserStatus.PENDING);
 
         userRepository.save(user);
+        notiService.notifySignup(user);
     }
 
     /**
@@ -108,11 +116,11 @@ public class UserService {
                 return tokenUtils.generateToken(userDetailDto.getUserId());
             }
 
-            throw new InternalServerException(ResponseCode.INTERNAL_SERVER_ERROR.getMessage());
+            throw new InternalServerException(ResponseCode.INTERNAL_SERVER_ERROR);
         } catch (DisabledException e) {
-            throw new DataNotFoundException("승인 대기 중인 계정입니다. 관리자에게 문의하세요.");
+            throw new DataNotFoundException(ResponseCode.NOT_FOUND_APPROVED_USER);
         } catch (AuthenticationException e) {
-            throw new DataNotFoundException("아이디 또는 비밀번호가 일치하지 않습니다.");
+            throw new DataNotFoundException(ResponseCode.NOT_FOUND_LOGIN_USER);
         }
     }
 
@@ -138,7 +146,7 @@ public class UserService {
      * @param userNo 승인할 사용자 번호
      */
     public void approveUser(Long userNo) {
-        User user = userRepository.findById(userNo).orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+        User user = userRepository.findById(userNo).orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_USER));
         user.approve();
     }
 
@@ -155,6 +163,47 @@ public class UserService {
     }
 
     /**
+     * 가입 거절
+     *
+     * @param userNo 거절할 사용자 번호
+     */
+    public void rejectUser(Long userNo) {
+        User user = userRepository.findById(userNo)
+                .filter(found -> UserStatus.PENDING.equals(found.getStatus()))
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_PENDING_USER));
+        userRepository.delete(user);
+    }
+
+    /**
+     * 승인된 사용자 목록 조회
+     *
+     * @return 승인된(ACTIVE) 사용자 리스트
+     */
+    @Transactional(readOnly = true)
+    public List<ActiveUserResDto> getActiveUserList() {
+        return userRepository.findAllByStatusOrderByUserNoDesc(UserStatus.ACTIVE).stream()
+                .map(ActiveUserResDto::of)
+                .toList();
+    }
+
+    /**
+     * 권한 변경
+     *
+     * @param userNo 권한을 바꿀 사용자 번호
+     * @param reqDto 권한 변경 요청 정보
+     */
+    public void changeGrant(Long userNo, GrantChangeReqDto reqDto) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof UserDetailDto loginUser
+                && loginUser.getUserNo().equals(userNo)) {
+            throw new ValidationException(ResponseCode.INVALID_SELF_GRANT_CHANGE);
+        }
+        User user = userRepository.findById(userNo)
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_USER));
+        user.changeGrant(UserRole.valueOf(reqDto.getGrant()).value());
+    }
+
+    /**
      * 비밀번호 변경
      *
      * @param request HTTP 요청 객체
@@ -163,13 +212,13 @@ public class UserService {
     public void changePassword(HttpServletRequest request, PasswordChangeReqDto reqDto) {
         String userId = tokenUtils.getUserIdFromHeader(request);
         User user = userRepository.findOptionalByUserId(userId)
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_USER));
 
         if (!passwordEncoder.matches(reqDto.getCurrentPassword(), user.getPassword())) {
-            throw new ValidationException("현재 비밀번호가 일치하지 않습니다.");
+            throw new ValidationException(ResponseCode.INVALID_CURRENT_PASSWORD);
         }
         if (reqDto.getCurrentPassword().equals(reqDto.getNewPassword())) {
-            throw new ValidationException("새 비밀번호가 현재 비밀번호와 같습니다.");
+            throw new ValidationException(ResponseCode.INVALID_SAME_PASSWORD);
         }
 
         user.changePassword(passwordEncoder.encode(reqDto.getNewPassword()));
@@ -183,13 +232,14 @@ public class UserService {
     public void withdrawUser(HttpServletRequest request) {
         // 현재 인증된 사용자 정보 조회
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new InternalServerException(ResponseCode.UNAUTHORIZED_USER_GRANT.getMessage());
+        if (authentication == null || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal() instanceof UserDetailDto loginUser)) {
+            throw new InternalServerException(ResponseCode.UNAUTHORIZED_USER_GRANT);
         }
 
-        String userId = authentication.getName();
+        String userId = loginUser.getUserId();
         User user = userRepository.findOptionalByUserId(userId)
-                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DATA.getMessage()));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_USER));
 
         // 사용자 삭제
         userRepository.delete(user);

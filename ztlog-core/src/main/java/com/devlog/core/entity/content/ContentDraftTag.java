@@ -21,8 +21,6 @@ public class ContentDraftTag {
     @JoinColumn(name = "DRAFT_NO", nullable = false)
     private ContentDraft drafts;
 
-    // 초안 저장 시점에는 아직 tags_mst에 없는 새 태그명일 수 있으므로 tags는 nullable —
-    // 발행 시점에 비로소 태그가 생성되면 그때 채워진다.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "TAG_NO")
     private Tag tags;

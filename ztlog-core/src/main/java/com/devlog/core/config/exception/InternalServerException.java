@@ -13,6 +13,10 @@ public class InternalServerException extends CoreException {
 		super(message, code);
 	}
 
+	public InternalServerException(ResponseCode code) {
+		super(code);
+	}
+
 	public InternalServerException(String message) {
 		super(message, ResponseCode.INTERNAL_SERVER_ERROR);
 	}

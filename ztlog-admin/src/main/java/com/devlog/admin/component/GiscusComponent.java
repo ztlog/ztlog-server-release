@@ -8,8 +8,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 
-import java.util.Collections;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 @Slf4j
@@ -31,41 +34,73 @@ public class GiscusComponent {
     @Value("${github.user.comment-repo}")
     private String commentRepo;
 
+    // 게시물마다 만드는 Discussion 제목 형식
+    private static final String DISCUSSION_TITLE_FORMAT = "/contents/%d";
+
+    private static final String DISCUSSION_PAGE_QUERY =
+            "query($owner: String!, $name: String!, $cursor: String) { repository(owner: $owner, name: $name) { discussions(first: 100, after: $cursor) { pageInfo { hasNextPage endCursor } nodes { title comments { totalCount } } } } }";
+
     /**
-     * 특정 포스트(Discussion)의 실시간 댓글 총합 get
+     * 특정 게시물의 Discussion 댓글 총합 조회
+     *
+     * @param ctntNo 게시물 번호
+     * @return 게시물의 Discussion (아직 댓글 Discussion이 없으면 null)
      */
-    public GiscusDataResDto.Node fetchCommentCount(Long pagePath) {
-        // 1. GraphQL 쿼리 본문 작성 (Discussion 번호 기반), pagePath가 Discussion 번호(ID) 역할을 한다고 가정
-        String query = String.format(
-                "{ \"query\": \"query { repository(owner: \\\"%s\\\", name: \\\"%s\\\") { discussion(number: %d) { comments { totalCount } } } }\" }",
-                userName, commentRepo, pagePath
-        );
+    public GiscusDataResDto.Node fetchCommentCount(Long ctntNo) {
+        String title = String.format(DISCUSSION_TITLE_FORMAT, ctntNo);
+        String cursor = null;
 
-        // 2. WebClient로 POST 요청 전송 및 응답 block 처리 (동기식 get)
-        Optional<GiscusDataResDto> response =  webClient.post()
-                .uri(githubUrl)
-                .header(HttpHeaders.AUTHORIZATION, "bearer " + githubToken)
-                .bodyValue(query)
-                .retrieve()
-                .bodyToMono(GiscusDataResDto.class)
-                .blockOptional();
+        do {
+            GiscusDataResDto page = fetchDiscussionPage(cursor);
+            Optional<GiscusDataResDto.Node> found = page.getNodes().stream()
+                    .filter(node -> title.equals(node.getTitle()))
+                    .findFirst();
+            if (found.isPresent()) {
+                return found.get();
+            }
 
-        return response.map(giscusResDto -> giscusResDto.getNodes().get(0)).orElse(null);
+            GiscusDataResDto.PageInfo pageInfo = page.getPageInfo();
+            cursor = null;
+            if (Objects.nonNull(pageInfo) && pageInfo.isHasNextPage()) {
+                cursor = pageInfo.getEndCursor();
+            }
+        } while (Objects.nonNull(cursor));
+
+        return null;
     }
 
-    public List<GiscusDataResDto.Node> fetchAllCommentCount() {
-        String query = String.format("{ \"query\": \"query { repository(owner: \\\"%s\\\", name: \\\"%s\\\") { discussions(first: 100) { nodes { title comments { totalCount } } } } }\" }",
-                userName, commentRepo);
+    private GiscusDataResDto fetchDiscussionPage(String cursor) {
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("owner", userName);
+        variables.put("name", commentRepo);
+        variables.put("cursor", cursor);
 
         return webClient.post()
                 .uri(githubUrl)
                 .header(HttpHeaders.AUTHORIZATION, "bearer " + githubToken)
-                .bodyValue(query)
+                .bodyValue(Map.of("query", DISCUSSION_PAGE_QUERY, "variables", variables))
                 .retrieve()
                 .bodyToMono(GiscusDataResDto.class)
                 .blockOptional()
-                .map(GiscusDataResDto::getNodes) // DTO에 작성하신 getNodes() 호출
-                .orElse(Collections.emptyList());
+                .orElseGet(GiscusDataResDto::new);
+    }
+
+    public List<GiscusDataResDto.Node> fetchAllCommentCount() {
+        List<GiscusDataResDto.Node> nodes = new ArrayList<>();
+        String cursor = null;
+
+        do {
+            GiscusDataResDto page = fetchDiscussionPage(cursor);
+            nodes.addAll(page.getNodes());
+
+            GiscusDataResDto.PageInfo pageInfo = page.getPageInfo();
+            cursor = null;
+            if (Objects.nonNull(pageInfo) && pageInfo.isHasNextPage()) {
+                cursor = pageInfo.getEndCursor();
+            }
+        } while (Objects.nonNull(cursor));
+
+        return nodes;
     }
 
 }

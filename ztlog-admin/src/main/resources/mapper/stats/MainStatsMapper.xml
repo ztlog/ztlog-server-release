@@ -5,8 +5,12 @@
         SELECT
             (SELECT COUNT(*) FROM contents_mst WHERE DELETED_YN = 'N' OR DELETED_YN IS NULL) AS totalPostCount,
             (SELECT COUNT(*) FROM tags_mst)                                                    AS totalTagCount,
-            (SELECT COALESCE(SUM(VIEW_CNT), 0) FROM contents_view_stats)                      AS totalViewCount,
-            (SELECT COALESCE(SUM(CMMT_CNT), 0) FROM contents_cmmt_stats)                      AS totalCommentCount
+            (SELECT COALESCE(SUM(cvs.VIEW_CNT), 0)
+             FROM contents_view_stats cvs
+                      JOIN contents_mst cm ON cvs.CTNT_NO = cm.CTNT_NO AND cm.DELETED_YN = 'N') AS totalViewCount,
+            (SELECT COALESCE(SUM(ccs.CMMT_CNT), 0)
+             FROM contents_cmmt_stats ccs
+                      JOIN contents_mst cm ON ccs.CTNT_NO = cm.CTNT_NO AND cm.DELETED_YN = 'N') AS totalCommentCount
     </select>
 
 </mapper>

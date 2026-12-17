@@ -4,6 +4,7 @@ import com.devlog.core.entity.content.ContentTag;
 import com.devlog.core.entity.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,6 +18,8 @@ import java.util.List;
 public class Tag extends BaseTimeEntity {
 
     @OneToMany(mappedBy = "tags", fetch = FetchType.LAZY)
+    @SQLRestriction("CTNT_NO in (select cm.CTNT_NO from contents_mst cm where cm.DELETED_YN = 'N')")
+    @Builder.Default
     private List<ContentTag> contentTags = new ArrayList<>();
 
     @Id

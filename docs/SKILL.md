@@ -54,7 +54,8 @@
 
 - **토큰 전략**: Access Token 10분, Refresh Token 180일. 만료 시 `Refresh` 헤더를 통해 필터 레이어에서 자동 재발급
 - **리프레시 토큰 무효화**: 리프레시 토큰에 비밀번호 지문(`PWF`, HMAC) 클레임을 넣고, 재발급 시 현재 비밀번호 지문과 비교. 비밀번호 변경 시 기존 리프레시 토큰은 재발급 불가
-- **인가**: `@EnableMethodSecurity` + `@Secured` 메서드 레벨 권한 제어. 권한 부족 시 `AccessDeniedHandler`가 403 JSON 반환
+- **인가**: `@EnableMethodSecurity` + `@Secured` 메서드 레벨 권한 제어. `@Secured` 거부는 `CustomExceptionHandler`가 403 JSON 반환
+- **권한**: `ADMIN` / `USER`. 가입 계정은 `USER`, 슈퍼유저는 `ADMIN`
 - **계정 상태**: `UserStatus.PENDING` → 관리자 승인(`@Secured("ADMIN")`) → `UserStatus.ACTIVE` 순서로 활성화
 
 ---
@@ -115,4 +116,4 @@
 
 ---
 
-*작성일: 2026-05-18 / 수정일: 2026-12-08*
+*작성일: 2026-05-18 / 수정일: 2026-12-17*

@@ -1,7 +1,9 @@
 package com.devlog.admin.controller.user;
 
+import com.devlog.admin.service.user.dto.request.GrantChangeReqDto;
 import com.devlog.admin.service.user.dto.request.PasswordChangeReqDto;
 import com.devlog.admin.service.user.dto.request.SignupReqDto;
+import com.devlog.admin.service.user.dto.response.ActiveUserResDto;
 import com.devlog.admin.service.user.dto.response.PendingUserResDto;
 import com.devlog.admin.service.user.dto.response.UserResDto;
 import com.devlog.admin.service.user.UserService;
@@ -103,6 +105,45 @@ public class UserController {
     @GetMapping("/user/pending")
     public ResponseEntity<Response<List<PendingUserResDto>>> getPendingUserList() {
         return Response.success(ResponseCode.OK_SUCCESS, userService.getPendingUserList());
+    }
+
+    /**
+     * 가입 거절하기
+     *
+     * @param userNo 거절할 사용자 번호
+     * @return 성공 응답
+     */
+    @Secured("ADMIN")
+    @Operation(summary = "회원가입 거절하기", description = "승인 대기(PENDING) 계정을 삭제한다. 같은 ID로 다시 가입할 수 있다.")
+    @DeleteMapping("/user/{userNo}/reject")
+    public ResponseEntity<Response<String>> rejectUser(@PathVariable Long userNo) {
+        userService.rejectUser(userNo);
+        return Response.success(ResponseCode.OK_SUCCESS);
+    }
+
+    /**
+     * 승인된 사용자 목록 조회하기
+     *
+     * @return 승인된 사용자 목록
+     */
+    @Operation(summary = "승인된 사용자 목록 조회", description = "승인된(ACTIVE) 사용자 목록 조회 (로그인한 계정이면 조회 가능)")
+    @GetMapping("/user/list")
+    public ResponseEntity<Response<List<ActiveUserResDto>>> getActiveUserList() {
+        return Response.success(ResponseCode.OK_SUCCESS, userService.getActiveUserList());
+    }
+
+    /**
+     * 권한 변경하기
+     *
+     * @param userNo 권한을 바꿀 사용자 번호
+     * @param reqDto 권한 변경 요청 객체
+     * @return 성공 응답
+     */
+    @Operation(summary = "권한 변경하기", description = "사용자 권한을 ADMIN 또는 USER로 변경 (로그인한 계정이면 호출 가능, 본인 권한은 변경 불가)")
+    @PatchMapping("/user/{userNo}/grant")
+    public ResponseEntity<Response<String>> changeGrant(@PathVariable Long userNo, @RequestBody @Valid GrantChangeReqDto reqDto) {
+        userService.changeGrant(userNo, reqDto);
+        return Response.success(ResponseCode.OK_SUCCESS);
     }
 
     /**

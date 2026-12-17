@@ -1,5 +1,6 @@
 package com.devlog.core.service;
 
+import com.devlog.core.common.enumulation.ResponseCode;
 import com.devlog.core.config.exception.InternalServerException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,6 +13,7 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.io.IOException;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -42,13 +44,17 @@ public class S3Service {
         try {
             // UUID 기반 고유 파일명 생성
             String originalFilename = file.getOriginalFilename();
-            String fileExtension = originalFilename != null && originalFilename.contains(".")
-                    ? originalFilename.substring(originalFilename.lastIndexOf("."))
-                    : "";
+            String fileExtension = "";
+            if (Objects.nonNull(originalFilename) && originalFilename.contains(".")) {
+                fileExtension = originalFilename.substring(originalFilename.lastIndexOf("."));
+            }
             String uniqueFileName = UUID.randomUUID() + fileExtension;
 
             // S3 키 생성 (디렉토리/파일명)
-            String s3Key = directory.endsWith("/") ? directory + uniqueFileName : directory + "/" + uniqueFileName;
+            String s3Key = directory + "/" + uniqueFileName;
+            if (directory.endsWith("/")) {
+                s3Key = directory + uniqueFileName;
+            }
 
             log.info("Uploading file to S3: bucket={}, key={}, size={} bytes", bucketName, s3Key, file.getSize());
 
@@ -71,10 +77,11 @@ public class S3Service {
 
         } catch (S3Exception e) {
             log.error("S3 upload failed: bucket={}, error={}", bucketName, e.awsErrorDetails().errorMessage(), e);
-            throw new InternalServerException("S3 파일 업로드에 실패했습니다: " + e.awsErrorDetails().errorMessage());
+            // AWS 오류 상세는 로그에만 남기고 응답에는 노출하지 않는다.
+            throw new InternalServerException(ResponseCode.FILE_UPLOAD_ERROR);
         } catch (IOException e) {
             log.error("File read failed during S3 upload", e);
-            throw new InternalServerException("파일을 읽는 중 오류가 발생했습니다: " + e.getMessage());
+            throw new InternalServerException(ResponseCode.FILE_READ_ERROR);
         }
     }
 }

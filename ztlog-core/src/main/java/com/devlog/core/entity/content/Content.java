@@ -56,7 +56,11 @@ public class Content extends BaseTimeEntity {
         return content;
     }
 
+    /**
+     * 게시물 수정
+     */
     public void updated(String title, String subtitle, Category category, String inpUser) {
+        markModified();
         this.ctntTitle = title;
         this.ctntSubTitle = subtitle;
         this.inpUser = inpUser;
