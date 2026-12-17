@@ -7,7 +7,9 @@ import com.devlog.admin.service.stats.dto.response.DailyGrowthResDto;
 import com.devlog.admin.service.stats.dto.response.DailyStatsResDto;
 import com.devlog.admin.service.stats.dto.response.ViewRankingResDto;
 import com.devlog.admin.mapper.stats.ViewStatsMapper;
+import com.devlog.core.common.enumulation.ResponseCode;
 import com.devlog.core.common.utils.DateUtils;
+import com.devlog.core.config.exception.DataNotFoundException;
 import com.devlog.core.entity.content.Content;
 import com.devlog.core.repository.content.ContentRepository;
 import lombok.RequiredArgsConstructor;
@@ -47,7 +49,7 @@ public class ViewStatsService {
     @Transactional
     public void syncTotalViews(ViewStatsReqDto reqDto) {
         Content content = contentRepository.findById(reqDto.getCtntNo())
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 컨텐츠입니다."));
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CONTENT));
 
         String startDate = DateUtils.dateToString(content.getInpDttm().toLocalDate());
         String endDate = DateUtils.todayLocalDateToString();
