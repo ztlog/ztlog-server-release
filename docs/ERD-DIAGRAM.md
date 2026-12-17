@@ -72,11 +72,12 @@
 | `INP_USER` | VARCHAR | NOT NULL | 등록자 |
 | `DELETED_YN` | CHAR(1) | | 소프트 삭제 (`Y` / `N`) |
 | `INP_DTTM` | DATETIME | | 생성일시 |
-| `UPD_DTTM` | DATETIME | | 수정일시 |
+| `UPD_DTTM` | DATETIME | | 수정일시 (소프트 삭제 시 삭제일시) |
 
-> `@SoftDelete(columnName = "DELETED_YN")` — 일반 삭제는 `DELETED_YN = 'Y'`로 갱신하는 소프트 삭제(휴지통 이동).
+> `@SoftDelete(columnName = "DELETED_YN")` — 일반 삭제는 `DELETED_YN = 'Y'`, `UPD_DTTM = now()`로 갱신하는 소프트 삭제(휴지통 이동).
 > 소프트 삭제 시 태그 연결(`contents_tags`)과 본문(`contents_dtl`)은 복구를 위해 남기고, 조회·집계에서는 `DELETED_YN = 'N'`인 글만 쓴다.
 > 물리 삭제는 휴지통의 완전 삭제에서만 하며, 이때 `contents_dtl`·`contents_tags`·`contents_view_stats`·`contents_cmmt_stats`·수정 초안을 함께 지운다. `contents_daily_stats`·`tags_mst`·`file_mst`는 남긴다.
+> 삭제한 지 30일이 지난 휴지통 글은 `StatsScheduler`가 매일 05:30에 같은 방식으로 완전 삭제한다(`UPD_DTTM` 기준).
 
 ---
 

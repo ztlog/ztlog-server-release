@@ -34,7 +34,7 @@ ztlog-server-release/
 ├── ztlog-admin/          # 관리자 서비스 (Port: 8089, context: /admin)
 │   ├── controller/       # 게시글·초안·휴지통·카테고리·태그·파일·사용자 관리, 통계, 알림
 │   ├── mapper/           # MyBatis 기반 통계/대시보드 쿼리
-│   ├── scheduler/        # 통계 수집·알림 정리 배치
+│   ├── scheduler/        # 통계 수집·알림·휴지통 정리 배치
 │   └── config/security/  # JWT 인증 및 권한 제어
 └── ztlog-api/            # 사용자 서비스 (Port: 8086, context: /front)
     ├── controller/       # 게시글 조회 및 태그 검색
@@ -230,7 +230,7 @@ admin:
 | 복구 | `PATCH /api/v1/contents/{ctntNo}/restore` | 카테고리가 삭제된 글은 `cateNo`로 새 카테고리를 지정해야 복구됨 |
 | 완전 삭제 | `DELETE /api/v1/contents/{ctntNo}/permanent` | 휴지통 글만 물리 삭제 |
 
-삭제된 글은 목록·검색·태그·카테고리 글 수·조회수 랭킹·대시보드·댓글 통계에서 제외됩니다(일별 조회수 추이는 방문 기록이라 포함). 휴지통 글이 남은 카테고리는 삭제할 수 없습니다.
+삭제된 글은 목록·검색·태그·카테고리 글 수·조회수 랭킹·대시보드·댓글 통계에서 제외됩니다(일별 조회수 추이는 방문 기록이라 포함). 휴지통 글이 남은 카테고리는 삭제할 수 없습니다. 휴지통 글은 삭제한 지 30일이 지나면 매일 05:30 배치로 완전 삭제됩니다.
 
 ---
 
