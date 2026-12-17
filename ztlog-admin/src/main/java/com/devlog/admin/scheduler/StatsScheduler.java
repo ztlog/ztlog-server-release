@@ -1,5 +1,6 @@
 package com.devlog.admin.scheduler;
 
+import com.devlog.admin.service.content.ContentService;
 import com.devlog.admin.service.noti.NotiService;
 import com.devlog.admin.service.stats.CommentStatsService;
 import com.devlog.admin.service.stats.ViewStatsService;
@@ -17,6 +18,7 @@ public class StatsScheduler {
     private final ViewStatsService viewStatsService;
     private final CommentStatsService commentStatsService;
     private final NotiService notiService;
+    private final ContentService contentService;
 
     /**
      * 매일 새벽 2시 - 전날 일별 조회수 통계 수집
@@ -55,6 +57,19 @@ public class StatsScheduler {
             log.info("[Scheduler] 지난 알림 삭제 완료: {}건", deleted);
         } catch (Exception e) {
             log.error("[Scheduler] 지난 알림 삭제 실패", e);
+        }
+    }
+
+    /**
+     * 매일 새벽 5시 30분 - 보관 기간(30일)이 지난 휴지통 게시물 완전 삭제
+     */
+    @Scheduled(cron = "0 30 5 * * *", zone = "Asia/Seoul")
+    public void deleteExpiredContents() {
+        try {
+            int deleted = contentService.deleteExpiredContents();
+            log.info("[Scheduler] 지난 휴지통 게시물 삭제 완료: {}건", deleted);
+        } catch (Exception e) {
+            log.error("[Scheduler] 지난 휴지통 게시물 삭제 실패", e);
         }
     }
 

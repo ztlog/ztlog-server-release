@@ -26,6 +26,7 @@ import org.apache.ibatis.session.RowBounds;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -43,6 +44,8 @@ import java.util.stream.Collectors;
 @Transactional
 @RequiredArgsConstructor
 public class ContentService {
+
+    private static final int TRASH_RETENTION_DAYS = 30;
 
     private final EntityManager entityManager;
 
@@ -260,6 +263,17 @@ public class ContentService {
         contentMapper.deleteContentCmmtStatsByCtntNo(ctntNo);
         contentMapper.deleteContentDtlByCtntNo(ctntNo);
         contentMapper.deleteDeletedContentMst(ctntNo);
+    }
+
+    /**
+     * 보관 기간이 지난 휴지통 컨텐츠 완전 삭제하기
+     *
+     * @return 삭제한 컨텐츠 수
+     */
+    public int deleteExpiredContents() {
+        List<Long> ctntNos = contentMapper.selectExpiredDeletedCtntNos(LocalDateTime.now().minusDays(TRASH_RETENTION_DAYS));
+        ctntNos.forEach(this::deleteContentPermanently);
+        return ctntNos.size();
     }
 
     /**

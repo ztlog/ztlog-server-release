@@ -205,6 +205,10 @@
         select exists(select 1 from contents_mst where CTNT_NO = #{ctntNo} and DELETED_YN = 'Y')
     </select>
 
+    <select id="selectExpiredDeletedCtntNos" resultType="long">
+        select CTNT_NO from contents_mst where DELETED_YN = 'Y' and UPD_DTTM <![CDATA[<]]> #{baseDttm}
+    </select>
+
     <select id="selectCateNoOfContent" resultType="long">
         select CATE_NO from contents_mst where CTNT_NO = #{ctntNo}
     </select>

@@ -8,7 +8,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -86,18 +86,21 @@ public class GiscusComponent {
     }
 
     public List<GiscusDataResDto.Node> fetchAllCommentCount() {
-        String query = String.format("{ \"query\": \"query { repository(owner: \\\"%s\\\", name: \\\"%s\\\") { discussions(first: 100) { nodes { title comments { totalCount } } } } }\" }",
-                userName, commentRepo);
+        List<GiscusDataResDto.Node> nodes = new ArrayList<>();
+        String cursor = null;
 
-        return webClient.post()
-                .uri(githubUrl)
-                .header(HttpHeaders.AUTHORIZATION, "bearer " + githubToken)
-                .bodyValue(query)
-                .retrieve()
-                .bodyToMono(GiscusDataResDto.class)
-                .blockOptional()
-                .map(GiscusDataResDto::getNodes)
-                .orElse(Collections.emptyList());
+        do {
+            GiscusDataResDto page = fetchDiscussionPage(cursor);
+            nodes.addAll(page.getNodes());
+
+            GiscusDataResDto.PageInfo pageInfo = page.getPageInfo();
+            cursor = null;
+            if (Objects.nonNull(pageInfo) && pageInfo.isHasNextPage()) {
+                cursor = pageInfo.getEndCursor();
+            }
+        } while (Objects.nonNull(cursor));
+
+        return nodes;
     }
 
 }

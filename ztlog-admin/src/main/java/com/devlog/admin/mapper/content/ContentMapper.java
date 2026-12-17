@@ -5,6 +5,7 @@ import com.devlog.core.common.enumulation.SearchType;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,6 +26,8 @@ public interface ContentMapper {
     Optional<ContentResDto> selectContent(Long ctntNo);
 
     boolean existsDeletedContent(Long ctntNo);
+
+    List<Long> selectExpiredDeletedCtntNos(LocalDateTime baseDttm);
 
     Optional<Long> selectCateNoOfContent(Long ctntNo);
 
