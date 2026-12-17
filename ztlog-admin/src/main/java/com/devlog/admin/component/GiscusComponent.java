@@ -31,7 +31,7 @@ public class GiscusComponent {
     @Value("${github.user.comment-repo}")
     private String commentRepo;
 
-    // 프론트(ztlog-web-ui Comments.tsx)가 게시물마다 만드는 Discussion 제목. CommonConstants.POST_ID_PATTERN과 형식을 맞춘다.
+    // 게시물마다 만드는 Discussion 제목 형식
     private static final String DISCUSSION_TITLE_FORMAT = "/contents/%d";
 
     private static final String SEARCH_DISCUSSION_QUERY =

@@ -125,7 +125,6 @@ public class NotiService {
         notiRepository.saveAll(notis);
     }
 
-    // authentication.getName()은 표시명이라 쓰지 않고 principal의 userNo를 쓴다.
     private Long currentUserNo() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !(authentication.getPrincipal() instanceof UserDetailDto loginUser)) {

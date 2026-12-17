@@ -240,7 +240,6 @@ public class UserService {
             throw new InternalServerException(ResponseCode.UNAUTHORIZED_USER_GRANT);
         }
 
-        // authentication.getName()은 UserDetailDto.getUsername(), 곧 표시명이라 로그인 ID로 쓸 수 없다.
         String userId = loginUser.getUserId();
         User user = userRepository.findOptionalByUserId(userId)
                 .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_USER));

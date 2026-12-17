@@ -49,8 +49,7 @@ public class CustomExceptionHandler {
         return Response.error(responseCode);
     }
 
-    // @Secured 같은 메서드 보안에서 거부되면 컨트롤러 호출 중에 예외가 나서 accessDeniedHandler가 아닌 이곳으로 온다.
-    // 처리하지 않으면 아래 Exception 핸들러가 500으로 응답한다.
+    // @Secured 거부 시 403 응답
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Response<String>> handleAccessDeniedException(AccessDeniedException e) {
         log.warn("AccessDeniedException: {}", e.getMessage());

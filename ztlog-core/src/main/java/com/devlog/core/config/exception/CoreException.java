@@ -12,7 +12,7 @@ public abstract class CoreException extends RuntimeException {
     private static final long serialVersionUID = -5973020248307001293L;
     private final ResponseCode responseCode;
 
-    // 응답 message는 생성자로 받은 문구를 그대로 쓴다. (getMessage를 ResponseCode 문구로 덮어쓰면 개별 문구가 버려진다)
+    // 응답 message는 생성자로 받은 문구를 그대로 쓴다.
     public CoreException(String message, ResponseCode responseCode) {
         super(message);
         this.responseCode = responseCode;

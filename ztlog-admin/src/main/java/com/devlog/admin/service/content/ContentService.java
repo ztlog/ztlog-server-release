@@ -223,9 +223,8 @@ public class ContentService {
                 .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CONTENT));
         // 이 글의 수정 초안도 함께 삭제
         contentDraftService.deleteEditDrafts(ctntNo);
-        // soft delete 적용
-        contentRepository.delete(content);
-        contentRepository.flush();  // DB에 즉시 반영 (UPD_DTTM 갱신됨)
+        // soft delete 적용: delete() 대신 DELETED_YN·UPD_DTTM을 직접 갱신
+        contentRepository.softDeleteByCtntNo(content.getCtntNo());
     }
 
     /**

@@ -290,7 +290,7 @@ public class ContentDraftService {
         if (Objects.isNull(tagReqDtoList)) {
             return draftTags;
         }
-        // 기존 태그는 tagNo, 새 태그는 태그명 기준으로 중복이면 첫 항목만 남김 (대소문자 차이는 발행 시 tagNo 기준으로 다시 걸러짐)
+        // 기존 태그는 tagNo, 새 태그는 태그명 기준으로 중복이면 첫 항목만 남김
         Set<Long> seenTagNos = new HashSet<>();
         Set<String> seenTagNames = new HashSet<>();
         tagReqDtoList.forEach(tagReqDto -> {
@@ -304,7 +304,7 @@ public class ContentDraftService {
                 }
                 return;
             }
-            // 기존 태그를 못 찾았고 태그명도 없으면 만들 태그가 없으므로 제외 (TAG_NAME은 NOT NULL)
+            // 기존 태그를 못 찾았고 태그명도 없으면 만들 태그가 없으므로 제외
             String tagName = tagReqDto.getTagName();
             if (Objects.isNull(tagName) || tagName.isBlank() || !seenTagNames.add(tagName)) {
                 return;

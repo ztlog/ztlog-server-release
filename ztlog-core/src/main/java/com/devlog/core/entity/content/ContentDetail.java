@@ -59,7 +59,7 @@ public class ContentDetail {
 
     /**
      * 파일(썸네일) 정보 변경. 요청 값을 최종 상태로 보고 그대로 덮어쓴다.
-     * null·빈 문자열은 "썸네일 없음"으로 보고 null로 저장한다. (초안 저장과 같은 규칙)
+     * null·빈 문자열은 "썸네일 없음"으로 보고 null로 저장한다.
      */
     public void updateFile(String path, String name, String ext) {
         this.ctntPath = blankToNull(path);
