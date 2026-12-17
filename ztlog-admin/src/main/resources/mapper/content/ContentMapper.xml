@@ -87,7 +87,6 @@
             tm.TAG_NAME,
             cm.INP_DTTM,
             cm.UPD_DTTM
-        <!-- 태그 JOIN 결과를 RowBounds로 자르면 offset이 태그 행 단위로 계산돼 페이지가 겹치므로, 게시물을 먼저 페이징한 뒤 태그를 붙인다 -->
         from (
                  select cm.CTNT_NO, cm.CTNT_TITLE, cm.CTNT_SUBTITLE, cm.INP_USER, cm.DELETED_YN, cm.INP_DTTM, cm.UPD_DTTM
                  from contents_mst cm
@@ -166,7 +165,6 @@
             tm.TAG_NAME,
             cm.INP_DTTM,
             cm.UPD_DTTM
-        <!-- 검색 조건으로 게시물을 먼저 페이징한 뒤 태그를 붙인다 (태그 검색도 EXISTS로 걸러서 매칭된 게시물의 태그는 전부 내려감) -->
         from (
                  select cm.CTNT_NO, cm.CTNT_TITLE, cm.CTNT_SUBTITLE, cm.INP_USER, cm.DELETED_YN, cm.INP_DTTM, cm.UPD_DTTM
                  from contents_mst cm

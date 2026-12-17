@@ -60,7 +60,7 @@ public class PageUtils {
                     .getName();
         } catch (Exception e) {
             log.error("PK를 찾지 못함: {}", e.getMessage());
-            // PK를 찾지 못할 경우 기본값 'id' 반환 (Safety Net)
+            // PK를 찾지 못할 경우 기본값 'id' 반환
             return "id";
         }
     }

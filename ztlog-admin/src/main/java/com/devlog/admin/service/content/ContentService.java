@@ -174,7 +174,7 @@ public class ContentService {
         Content content = contentRepository.findById(reqDto.getCtntNo())
                 .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CONTENT));
 
-        // 카테고리 번호가 바뀐 경우에만 조회해서 엔티티에 넘김 (아니면 null -> updated 메소드에서 수정)
+        // 카테고리 번호가 바뀐 경우에만 조회
         Category category = null;
         if (!reqDto.getCateNo().equals(content.getCategory().getCateNo())) {
             category = categoryRepository.findById(reqDto.getCateNo())
@@ -200,7 +200,7 @@ public class ContentService {
             }
         });
 
-        // exTagMap 남은 객체들은 요청에 포함되지 않은 것이므로 삭제
+        // 요청에 없는 기존 태그 삭제
         if (!exTagMap.isEmpty()) {
             contentTagRepository.deleteAllInBatch(exTagMap.values());
         }
@@ -229,9 +229,6 @@ public class ContentService {
 
     /**
      * 컨텐츠 복구하기
-     * 휴지통에 있는(소프트 삭제된) 글만 대상이다. 태그 연결은 삭제 때 남겨 두었으므로 그대로 돌아온다.
-     * 게시물의 카테고리가 그 사이 삭제됐다면 cateNo로 새 카테고리를 지정해야 한다.
-     * 카테고리가 남아 있을 때 cateNo를 주면 그 카테고리로 옮겨서 복구한다.
      *
      * @param ctntNo 컨텐츠 번호
      * @param cateNo 복구할 카테고리 번호 (선택, 기존 카테고리가 없으면 필수)
@@ -251,8 +248,6 @@ public class ContentService {
 
     /**
      * 컨텐츠 완전 삭제하기
-     * 휴지통에 있는(소프트 삭제된) 글만 대상이며, 본문·태그 연결·누적 조회수·댓글 수를 함께 물리 삭제한다.
-     * 일별 조회수(contents_daily_stats)는 날짜별 방문 기록이라 남긴다.
      *
      * @param ctntNo 컨텐츠 번호
      */
@@ -335,7 +330,7 @@ public class ContentService {
         Category root = categoryRepository.findById(cateNo)
                 .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CATEGORY));
 
-        // 자기참조 트리를 너비 우선으로 내려가며 수집 (잘못된 순환 참조가 있어도 멈추도록 방문 여부 확인)
+        // 자기참조 트리를 너비 우선으로 내려가며 수집
         Set<Long> cateNos = new LinkedHashSet<>();
         Deque<Category> queue = new ArrayDeque<>(List.of(root));
         while (!queue.isEmpty()) {

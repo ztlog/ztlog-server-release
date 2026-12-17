@@ -57,7 +57,7 @@ public class Content extends BaseTimeEntity {
     }
 
     /**
-     * 게시물 수정. 본문(ContentDetail)이나 태그만 바뀐 경우에도 게시물 수정일(UPD_DTTM)이 갱신된다.
+     * 게시물 수정
      */
     public void updated(String title, String subtitle, Category category, String inpUser) {
         markModified();

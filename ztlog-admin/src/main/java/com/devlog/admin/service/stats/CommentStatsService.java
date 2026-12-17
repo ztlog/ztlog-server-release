@@ -30,7 +30,6 @@ public class CommentStatsService {
     private final NotiService notiService;
 
     public void syncCommentStats(CommentStatsReqDto reqDto) {
-        // Giscus(GitHub) API를 통해 실시간 댓글 수 수집 -> ctntNo를 기반으로 매핑된 Discussion 정보 사용
         GiscusDataResDto.Node node = giscusComponent.fetchCommentCount(reqDto.getCtntNo());
 
         // null check
@@ -54,9 +53,6 @@ public class CommentStatsService {
 
     /**
      * 댓글 수를 저장하고, 저장돼 있던 값보다 늘었으면 새 댓글 알림을 만든다.
-     * 저장된 값이 없는 게시물(통계 행이 처음 생기는 경우)은 알림을 만들지 않는다.
-     * 동기화가 오래 실패했다가 처음 성공할 때 댓글 있는 모든 글이 알림으로 쏟아지는 것을 막기 위함이다.
-     * 삭제된 게시물은 조회되지 않으므로 알림을 만들지 않는다.
      */
     private void saveCommentCount(Long ctntNo, int commentCnt) {
         Integer previousCnt = commentStatsMapper.selectCommentCount(ctntNo);

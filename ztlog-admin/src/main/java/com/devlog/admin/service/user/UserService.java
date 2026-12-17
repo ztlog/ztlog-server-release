@@ -61,10 +61,10 @@ public class UserService {
     @Transactional(readOnly = true)
     public UserResDto getUserInfo(HttpServletRequest request) {
         try {
-            // 2. 헤더에서 유저 ID 추출 (내부에서 인코딩 문제 여부 확인 필요)
+            // 2. 헤더에서 유저 ID 추출
             String userId = tokenUtils.getUserIdFromHeader(request);
 
-            // 3. 유저 조회 및 DTO 변환 (Optional 사용 최적화)
+            // 3. 유저 조회 및 DTO 변환
             return userRepository.findOptionalByUserId(userId)
                     .map(UserResDto::of)
                     .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_USER));
@@ -73,7 +73,6 @@ public class UserService {
             log.error("[TokenService] JWT exception in service layer: {}", e.getMessage());
             throw e;
         } catch (CoreException e) {
-            // 사용자 없음(404) 등 케이스별로 정의한 예외는 그대로 응답한다.
             throw e;
         } catch (Exception e) {
             log.error("[TokenService] Unexpected error while retrieving user info", e);
@@ -165,7 +164,6 @@ public class UserService {
 
     /**
      * 가입 거절
-     * 승인 대기(PENDING) 계정만 대상이며, 같은 ID로 다시 가입할 수 있도록 계정을 삭제한다.
      *
      * @param userNo 거절할 사용자 번호
      */
@@ -190,7 +188,6 @@ public class UserService {
 
     /**
      * 권한 변경
-     * 권한은 다른 계정이 부여해야 하므로 본인의 권한은 바꿀 수 없다.
      *
      * @param userNo 권한을 바꿀 사용자 번호
      * @param reqDto 권한 변경 요청 정보

@@ -86,16 +86,16 @@ public class CategoryService {
      * @param reqDto  카테고리 정보 객체
      */
     public void updateCategoryDetail(HttpServletRequest request, CategoryUpdateReqDto reqDto) {
-        // 카테고리 조회 (Fetch Join은 Repository 단계에서 처리)
+        // 카테고리 조회
         Category category = categoryRepository.findById(reqDto.getCateNo())
                 .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CATEGORY));
 
-        // 상위 카테고리 조회 (Optional로 간결화)
+        // 상위 카테고리 조회
         Category upperCategory = Optional.ofNullable(reqDto.getUpperCateNo())
                 .map(id -> categoryRepository.findById(id).orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_UPPER_CATEGORY)))
                 .orElse(null);
 
-        // 자식 카테고리 재귀 업데이트 (CollectionUtils나 isEmpty 체크 활용)
+        // 자식 카테고리 재귀 업데이트
         String currentUser = tokenUtils.getUserIdFromHeader(request);
         if (!reqDto.getCategories().isEmpty()) {
             reqDto.getCategories().forEach(childDto -> updateOrCreateChild(childDto, category, currentUser));

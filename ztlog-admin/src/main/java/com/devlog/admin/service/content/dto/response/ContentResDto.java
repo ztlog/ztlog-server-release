@@ -3,6 +3,7 @@ package com.devlog.admin.service.content.dto.response;
 import com.devlog.admin.service.tag.dto.request.TagInfoReqDto;
 import com.devlog.core.common.constants.CommonConstants;
 import com.devlog.core.common.enumulation.DeletedYN;
+import com.devlog.core.entity.category.Category;
 import com.devlog.core.entity.content.Content;
 import com.devlog.core.entity.content.ContentDetail;
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -13,6 +14,7 @@ import lombok.*;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 @Getter
 @ToString
@@ -69,7 +71,7 @@ public class ContentResDto {
         return ContentResDto.builder()
                 .ctntNo(content.getCtntNo())
                 .title(content.getCtntTitle())
-                .cateNo(Objects.isNull(content.getCategory()) ? null : content.getCategory().getCateNo())
+                .cateNo(Optional.ofNullable(content.getCategory()).map(Category::getCateNo).orElse(null))
                 .body(contentDetail.getCtntBody())
                 .tags(TagInfoReqDto.toTagInfoList(content.getContentTags()))
                 .path(contentDetail.getCtntPath())

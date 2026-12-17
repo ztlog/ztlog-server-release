@@ -58,8 +58,7 @@ public class ContentDetail {
     }
 
     /**
-     * 파일(썸네일) 정보 변경. 요청 값을 최종 상태로 보고 그대로 덮어쓴다.
-     * null·빈 문자열은 "썸네일 없음"으로 보고 null로 저장한다.
+     * 파일(썸네일) 정보 변경
      */
     public void updateFile(String path, String name, String ext) {
         this.ctntPath = blankToNull(path);
@@ -67,9 +66,12 @@ public class ContentDetail {
         this.ctntExt = blankToNull(ext);
     }
 
-    /** 파일 정보 저장 규칙: 빈 문자열은 null로 맞춘다. 초안(ContentDraft)도 같은 규칙을 쓴다. */
+    /** 빈 문자열은 null로 맞추기 */
     static String blankToNull(String value) {
-        return StringUtils.hasText(value) ? value : null;
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        return value;
     }
 
 }

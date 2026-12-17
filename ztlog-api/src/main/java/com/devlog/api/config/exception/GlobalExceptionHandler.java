@@ -44,9 +44,10 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<Response<String>> handleTypeMismatchException(MethodArgumentTypeMismatchException e) {
         log.warn("MethodArgumentTypeMismatchException: {}", e.getMessage());
-        ResponseCode code = e.getRequiredType() == SearchType.class
-                ? ResponseCode.INVALID_SEARCH_TYPE
-                : ResponseCode.INVALID_PARAMETER_TYPE;
+        ResponseCode code = ResponseCode.INVALID_PARAMETER_TYPE;
+        if (e.getRequiredType() == SearchType.class) {
+            code = ResponseCode.INVALID_SEARCH_TYPE;
+        }
         return Response.error(code);
     }
 
@@ -56,7 +57,6 @@ public class GlobalExceptionHandler {
         return Response.error(ResponseCode.INVALID_REQUIRED_DATA);
     }
 
-    // e.getMessage()는 "메서드명.파라미터명: 문구" 형식이라 내부 이름이 섞이므로, 제약 조건에 적은 문구만 응답한다.
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<Response<String>> handleConstraintViolationException(ConstraintViolationException e) {
         log.warn("ConstraintViolationException: {}", e.getMessage());

@@ -88,7 +88,6 @@ public class TagService {
     public void deleteTagDetail(Long tagNo) {
         var tag = tagRepository.findById(tagNo)
                 .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_TAG));
-        // tag.getContentTags()는 소프트 삭제된 게시물의 연결을 빼고 로드하므로, 태그 번호로 전부 삭제
         contentTagRepository.deleteAllByTagNo(tagNo);
         tagRepository.delete(tag);
     }

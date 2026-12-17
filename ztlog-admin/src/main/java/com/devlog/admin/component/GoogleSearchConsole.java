@@ -121,7 +121,10 @@ public class GoogleSearchConsole {
                         LocalDate viewDt = LocalDate.parse(row.getKeys().get(0));
                         String pageUrl = row.getKeys().get(1);
                         Matcher matcher = CommonConstants.POST_ID_PATTERN.matcher(pageUrl);
-                        Long ctntNo = matcher.find() ? Long.parseLong(matcher.group(1)) : null;
+                        Long ctntNo = null;
+                        if (matcher.find()) {
+                            ctntNo = Long.parseLong(matcher.group(1));
+                        }
                         return ViewRawDataReqDto.of(row, viewDt, pageUrl, ctntNo);
                     })
                     .filter(dto -> dto.getCtntNo() != null)
@@ -145,9 +148,12 @@ public class GoogleSearchConsole {
                 .orElse(Collections.emptyList())
                 .stream()
                 .map(row -> {
-                    String pageUrl = row.getKeys().isEmpty() ? "" : row.getKeys().get(0);
+                    String pageUrl = row.getKeys().stream().findFirst().orElse("");
                     Matcher matcher = CommonConstants.POST_ID_PATTERN.matcher(pageUrl);
-                    Long ctntNo = matcher.find() ? Long.parseLong(matcher.group(1)) : null;
+                    Long ctntNo = null;
+                    if (matcher.find()) {
+                        ctntNo = Long.parseLong(matcher.group(1));
+                    }
                     return DailyStatsResDto.of(row, statDt, pageUrl, ctntNo);
                 })
                 .toList();

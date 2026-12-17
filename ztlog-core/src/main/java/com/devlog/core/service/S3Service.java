@@ -13,6 +13,7 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.io.IOException;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -43,13 +44,17 @@ public class S3Service {
         try {
             // UUID 기반 고유 파일명 생성
             String originalFilename = file.getOriginalFilename();
-            String fileExtension = originalFilename != null && originalFilename.contains(".")
-                    ? originalFilename.substring(originalFilename.lastIndexOf("."))
-                    : "";
+            String fileExtension = "";
+            if (Objects.nonNull(originalFilename) && originalFilename.contains(".")) {
+                fileExtension = originalFilename.substring(originalFilename.lastIndexOf("."));
+            }
             String uniqueFileName = UUID.randomUUID() + fileExtension;
 
             // S3 키 생성 (디렉토리/파일명)
-            String s3Key = directory.endsWith("/") ? directory + uniqueFileName : directory + "/" + uniqueFileName;
+            String s3Key = directory + "/" + uniqueFileName;
+            if (directory.endsWith("/")) {
+                s3Key = directory + uniqueFileName;
+            }
 
             log.info("Uploading file to S3: bucket={}, key={}, size={} bytes", bucketName, s3Key, file.getSize());
 

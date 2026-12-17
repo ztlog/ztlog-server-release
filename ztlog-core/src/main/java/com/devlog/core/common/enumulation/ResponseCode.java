@@ -74,7 +74,6 @@ public enum ResponseCode {
     NOT_FOUND_COMMENT(404, "해당 게시물의 댓글 정보를 찾을 수 없습니다."),
     NOT_FOUND_STATS(404, "통계 정보가 없습니다."),
     NOT_FOUND_NOTI(404, "삭제되었거나 존재하지 않는 알림입니다."),
-    // 로그인 실패는 401이 아닌 404로 응답한다. 어드민 콘솔은 401을 토큰 만료로 보고 로그아웃 처리하기 때문이다.
     NOT_FOUND_LOGIN_USER(404, "아이디 또는 비밀번호가 일치하지 않습니다."),
     NOT_FOUND_APPROVED_USER(404, "승인 대기 중인 계정입니다. 관리자에게 문의하세요."),
 

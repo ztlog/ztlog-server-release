@@ -36,6 +36,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -87,8 +88,6 @@ public class ContentDraftService {
 
     /**
      * 초안 생성하기 (임시저장)
-     * ctntNo가 없으면 신규 글 초안, 있으면 발행글 수정 초안.
-     * 새 태그명은 여기서 tags_mst에 생성하지 않고 이름만 들고 있다가 발행 시점에 생성한다.
      *
      * @param request http 요청 객체
      * @param reqDto  초안 요청 객체
@@ -97,12 +96,12 @@ public class ContentDraftService {
     public Long createDraft(HttpServletRequest request, ContentDraftReqDto reqDto) {
         String userId = tokenUtils.getUserIdFromHeader(request);
 
-        // 발행글 수정 초안이면 원본이 실제로 있는지 확인 (없는 ctntNo로 만든 초안은 발행이 불가능함)
+        // 발행글 수정 초안이면 원본이 실제로 있는지 확인
         if (!Objects.isNull(reqDto.getCtntNo())) {
             if (!contentRepository.existsById(reqDto.getCtntNo())) {
                 throw new DataNotFoundException(ResponseCode.NOT_FOUND_CONTENT);
             }
-            // 같은 글의 수정 초안이 여러 개면 나중에 발행한 쪽이 앞의 발행을 덮어쓰므로 글당 하나만 허용 — 기존 초안은 PUT으로 수정
+            // 글당 수정 초안은 하나만 허용
             if (contentDraftRepository.existsByCtntNo(reqDto.getCtntNo())) {
                 throw new ValidationException(ResponseCode.INVALID_DUPLICATE_EDIT_DRAFT);
             }
@@ -118,7 +117,7 @@ public class ContentDraftService {
     }
 
     /**
-     * 초안 수정하기 (임시저장 갱신 — 같은 draftNo로 덮어쓰기 저장)
+     * 초안 수정하기 (임시저장 갱신)
      *
      * @param request http 요청 객체
      * @param reqDto  초안 요청 객체
@@ -136,7 +135,7 @@ public class ContentDraftService {
         draft.updated(reqDto.getTitle(), reqDto.getSubTitle(), reqDto.getBody(), category,
                 reqDto.getPath(), reqDto.getName(), reqDto.getExt(), userId);
 
-        // 임시저장 갱신이므로 기존 태그 매핑을 diff 없이 통째로 덮어씀
+        // 기존 태그 매핑을 통째로 덮어씀
         if (!draft.getDraftTags().isEmpty()) {
             contentDraftTagRepository.deleteAllInBatch(draft.getDraftTags());
         }
@@ -156,7 +155,6 @@ public class ContentDraftService {
 
     /**
      * 게시물의 수정 초안 삭제하기
-     * 게시물을 삭제할 때 호출한다. 원본이 없으면 발행할 수 없어 남겨둬도 쓸 수 없으므로 함께 지운다.
      *
      * @param ctntNo 게시물 번호
      */
@@ -166,8 +164,6 @@ public class ContentDraftService {
 
     /**
      * 초안 발행하기
-     * ctntNo가 없으면 신규 글로 발행하고, 있으면 기존 발행글을 초안 내용으로 덮어쓴다.
-     * 새 태그명은 이 시점에 처음으로 tags_mst에 생성된다. 발행에 성공하면 초안은 삭제된다.
      *
      * @param request http 요청 객체
      * @param draftNo 초안 번호
@@ -176,7 +172,7 @@ public class ContentDraftService {
         ContentDraft draft = contentDraftRepository.findById(draftNo)
                 .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_DRAFT));
 
-        // 발행 시점 필수값 검증 (임시저장은 미완성 허용)
+        // 발행 시점 필수값 검증
         if (!StringUtils.hasText(draft.getCtntTitle())) {
             throw new ValidationException(ResponseCode.INVALID_REQUIRED_TITLE);
         }
@@ -207,7 +203,7 @@ public class ContentDraftService {
         Set<Long> seenTagNos = new HashSet<>();
         draft.getDraftTags().forEach(draftTag -> {
             Tag tag = resolveTag(draftTag);
-            // 대소문자만 다른 태그명은 DB(utf8mb4_unicode_ci)에서 같은 태그로 풀리므로 tagNo 기준으로 한 번 더 중복 제거
+            // tagNo 기준으로 한 번 더 중복 제거
             if (seenTagNos.add(tag.getTagNo())) {
                 contentTags.add(ContentTag.created(tag, draftTag.getSort(), content));
             }
@@ -216,7 +212,6 @@ public class ContentDraftService {
     }
 
     private void publishEdit(ContentDraft draft, Category category, String userId) {
-        // 원본이 소프트 삭제됐거나 없으면 DataNotFoundException
         Content content = contentRepository.findById(draft.getCtntNo())
                 .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CONTENT));
 
@@ -228,7 +223,7 @@ public class ContentDraftService {
         Set<Long> seenTagNos = new HashSet<>();
         draft.getDraftTags().forEach(draftTag -> {
             Tag tag = resolveTag(draftTag);
-            // 대소문자만 다른 태그명은 DB(utf8mb4_unicode_ci)에서 같은 태그로 풀리므로 tagNo 기준으로 한 번 더 중복 제거
+            // tagNo 기준으로 한 번 더 중복 제거
             if (!seenTagNos.add(tag.getTagNo())) {
                 return;
             }
@@ -255,11 +250,10 @@ public class ContentDraftService {
 
     /**
      * 초안 태그를 실제 Tag 엔티티로 변환.
-     * tagNo가 있는 태그는 조회(없으면 DataNotFoundException), 새 태그명은 같은 이름이 없을 때만 여기서 tags_mst에 생성한다.
      */
     private Tag resolveTag(ContentDraftTag draftTag) {
         if (Objects.isNull(draftTag.getTags())) {
-            // tags_mst.TAG_NAME은 unique이므로 같은 이름이 이미 있으면 재사용
+            // 같은 이름이 이미 있으면 재사용
             return tagRepository.findByTagName(draftTag.getTagName())
                     .orElseGet(() -> tagRepository.save(Tag.created(draftTag.getTagName())));
         }
@@ -267,7 +261,7 @@ public class ContentDraftService {
                 .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_TAG));
     }
 
-    // contents_mst.CTNT_SUBTITLE은 NOT NULL인데 초안은 부제목 없이도 저장되므로 발행 시 빈 문자열로 대체
+    // 부제목이 없으면 빈 문자열로 대체
     private String subTitleOrEmpty(ContentDraft draft) {
         return Objects.requireNonNullElse(draft.getCtntSubTitle(), "");
     }
@@ -294,9 +288,9 @@ public class ContentDraftService {
         Set<Long> seenTagNos = new HashSet<>();
         Set<String> seenTagNames = new HashSet<>();
         tagReqDtoList.forEach(tagReqDto -> {
-            // 기존 태그를 고른 경우만 Tag 엔티티를 채움 — 새 태그명은 발행 시점에 생성(§6-1)
-            Tag tag = Objects.isNull(tagReqDto.getTagNo()) ? null : tagRepository.findById(tagReqDto.getTagNo()).orElse(null);
-            int sort = Objects.isNull(tagReqDto.getSort()) ? 0 : tagReqDto.getSort();
+            // 기존 태그를 고른 경우만 Tag 엔티티를 채움
+            Tag tag = Optional.ofNullable(tagReqDto.getTagNo()).flatMap(tagRepository::findById).orElse(null);
+            int sort = Objects.requireNonNullElse(tagReqDto.getSort(), 0);
             if (!Objects.isNull(tag)) {
                 // 기존 태그는 요청 태그명이 비거나 달라도 DB의 태그명으로 저장
                 if (seenTagNos.add(tag.getTagNo())) {

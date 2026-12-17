@@ -36,7 +36,7 @@ public class CommonConstants {
     public static final String DEFAULT_DATETIME_FORMAT = "yyyy-MM-dd HH:mm:ss";
     public static final String DEFAULT_DATE_MILLISECONDS_FORMAT = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'";
 
-    // 정규식 패턴 미리 컴파일 (성능 최적화)
+    // 정규식 패턴 미리 컴파일
     public static final Pattern POST_ID_PATTERN = Pattern.compile("/contents/(\\d+)");
 
 }

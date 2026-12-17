@@ -134,7 +134,6 @@ public class UserController {
 
     /**
      * 권한 변경하기
-     * 1인 운영이라 간소화해 권한 검사 없이 로그인한 계정이면 호출할 수 있다. 단, 본인의 권한은 바꿀 수 없다.
      *
      * @param userNo 권한을 바꿀 사용자 번호
      * @param reqDto 권한 변경 요청 객체

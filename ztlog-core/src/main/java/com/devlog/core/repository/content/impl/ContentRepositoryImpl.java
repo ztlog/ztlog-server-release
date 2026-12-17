@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.support.PageableExecutionUtils;
 
 import java.util.List;
+import java.util.Objects;
 
 import static com.devlog.core.entity.content.QContent.content;
 
@@ -39,7 +40,7 @@ public class ContentRepositoryImpl implements ContentRepositoryCustom {
 
         return PageableExecutionUtils.getPage(contentList, pageable, () -> {
             Long totalCount = countQuery.fetchOne();
-            return (totalCount != null) ? totalCount : 0L;
+            return Objects.requireNonNullElse(totalCount, 0L);
         });
     }
 
