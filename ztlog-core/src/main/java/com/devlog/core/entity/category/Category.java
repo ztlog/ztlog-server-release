@@ -71,6 +71,16 @@ public class Category extends BaseTimeEntity {
         }
     }
 
+    /**
+     * 사용 여부를 하위 카테고리까지 변경하기
+     *
+     * @param useYn 사용 여부
+     */
+    public void updatedUseYn(UseYN useYn) {
+        this.useYn = useYn;
+        this.categories.forEach(child -> child.updatedUseYn(useYn));
+    }
+
     // 하위 계층의 Depth를 재귀적으로 변경하는 내부 메서드
     private void updateDepthRecursive(Integer newDepth) {
         this.cateDepth = newDepth;

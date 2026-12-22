@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Slf4j
@@ -76,6 +77,10 @@ public class CategoryService {
         }
 
         Category category = Category.created(reqDto.getCateNm(), reqDto.getCateDepth(), reqDto.getDispOrd(), tokenUtils.getUserIdFromHeader(request), upperCategory);
+        // 사용 안 함 상위 아래에는 사용 안 함으로 등록
+        if (isNotInUse(upperCategory)) {
+            category.updatedUseYn(UseYN.N);
+        }
         categoryRepository.save(category);
     }
 
@@ -95,6 +100,13 @@ public class CategoryService {
                 .map(id -> categoryRepository.findById(id).orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_UPPER_CATEGORY)))
                 .orElse(null);
 
+        // 사용 안 함 상위 아래에는 사용 중인 카테고리를 둘 수 없음
+        final var beforeUseYn = category.getUseYn();
+        final var useYn = UseYN.valueOf(reqDto.getUseYn());
+        if (isNotInUse(upperCategory) && UseYN.Y.equals(useYn)) {
+            throw new DataConflictException(ResponseCode.CONFLICT_UPPER_CATEGORY_NOT_IN_USE);
+        }
+
         // 자식 카테고리 재귀 업데이트
         String currentUser = tokenUtils.getUserIdFromHeader(request);
         if (!reqDto.getCategories().isEmpty()) {
@@ -103,6 +115,21 @@ public class CategoryService {
 
         // 4. 정보 갱신
         category.updated(reqDto.getCateNm(), reqDto.getCateDepth(), reqDto.getDispOrd(), UseYN.valueOf(reqDto.getUseYn()), currentUser, upperCategory);
+
+        // 사용 여부를 하위 카테고리까지 반영
+        if (UseYN.N.equals(useYn) || !useYn.equals(beforeUseYn)) {
+            category.updatedUseYn(useYn);
+        }
+    }
+
+    /**
+     * 카테고리가 사용 안 함인지 확인하기
+     *
+     * @param category 카테고리
+     * @return 사용 안 함 여부
+     */
+    private boolean isNotInUse(Category category) {
+        return Objects.nonNull(category) && UseYN.N.equals(category.getUseYn());
     }
 
 

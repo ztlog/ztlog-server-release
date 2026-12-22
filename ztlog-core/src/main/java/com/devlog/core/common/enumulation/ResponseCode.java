@@ -92,6 +92,7 @@ public enum ResponseCode {
     CONFLICT_CATEGORY_HAS_CHILDREN(409, "하위 카테고리가 존재하여 삭제할 수 없습니다."),
     CONFLICT_CATEGORY_IN_USE(409, "해당 카테고리를 사용하는 게시물이 있어 삭제할 수 없습니다."),
     CONFLICT_CATEGORY_IN_TRASH(409, "휴지통에 해당 카테고리의 게시물이 있어 삭제할 수 없습니다."),
+    CONFLICT_UPPER_CATEGORY_NOT_IN_USE(409, "사용 안 함 카테고리 아래에는 사용 중인 카테고리를 둘 수 없습니다."),
     CONFLICT_TAG_NAME(409, "이미 존재하는 태그입니다."),
 
     // 413 Payload Too Large
