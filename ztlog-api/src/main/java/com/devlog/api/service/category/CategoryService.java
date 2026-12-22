@@ -18,7 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ObjectUtils;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -52,10 +55,29 @@ public class CategoryService {
      * @return 카테고리 게시물 리스트
      */
     public ContentListResDto getCategoryContentList(Integer cateNo, Integer page) {
-        if (!categoryRepository.existsById(Long.valueOf(cateNo))) {
-            throw new DataNotFoundException(ResponseCode.NOT_FOUND_CATEGORY);
-        }
-        Page<Content> contentPage = contentRepository.findAllByCategoryCateNo(Long.valueOf(cateNo), pageUtils.getPageable(page, Content.class));
+        // 사용 안 함 카테고리(상위 포함)는 없는 카테고리로 처리
+        final var category = categoryRepository.findById(Long.valueOf(cateNo))
+                .filter(this::isVisible)
+                .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CATEGORY));
+        Page<Content> contentPage = contentRepository.findAllByCategoryCateNo(category.getCateNo(), pageUtils.getPageable(page, Content.class));
         return ContentListResDto.of(contentPage);
+    }
+
+    /**
+     * 카테고리와 상위 카테고리가 모두 사용 중인지 확인하기
+     *
+     * @param category 카테고리
+     * @return 공개 여부
+     */
+    private boolean isVisible(Category category) {
+        Set<Long> visited = new HashSet<>();
+        Category current = category;
+        while (Objects.nonNull(current) && visited.add(current.getCateNo())) {
+            if (!UseYN.Y.equals(current.getUseYn())) {
+                return false;
+            }
+            current = current.getUpperCategory();
+        }
+        return Objects.isNull(current);
     }
 }

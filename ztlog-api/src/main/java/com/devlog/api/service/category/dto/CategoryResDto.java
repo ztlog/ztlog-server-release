@@ -54,6 +54,7 @@ public class CategoryResDto {
                 .inpUser(category.getInpUser())
                 .updDttm(DateUtils.datetomeToString(category.getUpdDttm()))
                 .categories(category.getCategories().stream()
+                        .filter(child -> UseYN.Y.equals(child.getUseYn()))
                         .map(child -> of(child, countProvider))
                         .collect(Collectors.toList()))
                 .build();
