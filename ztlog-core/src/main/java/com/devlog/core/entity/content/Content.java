@@ -1,5 +1,6 @@
 package com.devlog.core.entity.content;
 
+import com.devlog.core.common.enumulation.UseYN;
 import com.devlog.core.entity.BaseTimeEntity;
 import com.devlog.core.entity.category.Category;
 import jakarta.persistence.*;
@@ -67,6 +68,19 @@ public class Content extends BaseTimeEntity {
         if (!Objects.isNull(category)) {
             this.category = category;
         }
+    }
+
+    /**
+     * 카테고리 사용 여부 확인하기
+     *
+     * @param useYn 사용 여부
+     * @return 카테고리가 없거나 카테고리 사용 여부가 같으면 true
+     */
+    public boolean isCategoryUseYn(UseYN useYn) {
+        if (Objects.isNull(this.category)) {
+            return true;
+        }
+        return useYn.equals(this.category.getUseYn());
     }
 
 }

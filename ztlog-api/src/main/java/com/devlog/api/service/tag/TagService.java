@@ -3,6 +3,7 @@ package com.devlog.api.service.tag;
 import com.devlog.api.service.content.dto.ContentListResDto;
 import com.devlog.api.service.tag.dto.TagResDto;
 import com.devlog.core.common.enumulation.ResponseCode;
+import com.devlog.core.common.enumulation.UseYN;
 import com.devlog.core.common.utils.PageUtils;
 import com.devlog.core.config.exception.DataNotFoundException;
 import com.devlog.core.entity.content.Content;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -34,7 +36,8 @@ public class TagService {
      */
     public List<TagResDto> getTagList() {
         return tagRepository.findAllOrderByContentCount().stream()
-                .map(TagResDto::of)
+                .map(tag -> TagResDto.of(tag, UseYN.Y))
+                .sorted(Comparator.comparingInt(TagResDto::getCount).reversed())
                 .collect(Collectors.toList());
     }
 
@@ -49,7 +52,7 @@ public class TagService {
         if (!tagRepository.existsById(Long.valueOf(tagNo))) {
             throw new DataNotFoundException(ResponseCode.NOT_FOUND_TAG);
         }
-        Page<Content> contentPage = contentRepository.findAllByContentTagsTagsTagNo(Long.valueOf(tagNo), pageUtils.getPageable(page, Content.class));
+        Page<Content> contentPage = contentRepository.findContentsByTagNo(Long.valueOf(tagNo), UseYN.Y, pageUtils.getPageable(page, Content.class));
         return ContentListResDto.of(contentPage);
     }
 }

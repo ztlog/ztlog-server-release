@@ -4,6 +4,7 @@ import com.devlog.api.service.content.dto.ContentResDto;
 import com.devlog.api.service.content.dto.ContentListResDto;
 import com.devlog.core.common.enumulation.ResponseCode;
 import com.devlog.core.common.enumulation.SearchType;
+import com.devlog.core.common.enumulation.UseYN;
 import com.devlog.core.common.utils.PageUtils;
 import com.devlog.core.config.exception.DataNotFoundException;
 import com.devlog.core.entity.content.Content;
@@ -32,7 +33,7 @@ public class ContentService {
      * @return 컨텐츠 리스트 반환
      */
     public ContentListResDto getContentsList(int page) {
-        Page<Content> contentPage = contentRepository.findAll(pageUtils.getPageable(page, Content.class));
+        Page<Content> contentPage = contentRepository.findAllByCategoryUseYn(UseYN.Y, pageUtils.getPageable(page, Content.class));
         return ContentListResDto.of(contentPage);
     }
 
@@ -44,6 +45,7 @@ public class ContentService {
      */
     public ContentResDto getContentsDetail(Long ctntNo) {
         final var content = contentRepository.findById(ctntNo)
+                .filter(found -> found.isCategoryUseYn(UseYN.Y))
                 .orElseThrow(() -> new DataNotFoundException(ResponseCode.NOT_FOUND_CONTENT));
         return ContentResDto.of(content);
     }
@@ -57,7 +59,7 @@ public class ContentService {
      * @return 검색한 키워드 관련 리스트 반환
      */
     public ContentListResDto searchContentList(SearchType type, String param, int page) {
-        Page<Content> contentPage = contentRepository.findContentsByCondition(type, param, page);
+        Page<Content> contentPage = contentRepository.findContentsByCondition(type, param, page, UseYN.Y);
         return ContentListResDto.of(contentPage);
     }
 

@@ -1,6 +1,7 @@
 package com.devlog.core.repository.content.impl;
 
 import com.devlog.core.common.enumulation.SearchType;
+import com.devlog.core.common.enumulation.UseYN;
 import com.devlog.core.common.utils.PageUtils;
 import com.devlog.core.entity.content.Content;
 import com.devlog.core.repository.content.ContentRepositoryCustom;
@@ -42,6 +43,38 @@ public class ContentRepositoryImpl implements ContentRepositoryCustom {
             Long totalCount = countQuery.fetchOne();
             return Objects.requireNonNullElse(totalCount, 0L);
         });
+    }
+
+    @Override
+    public Page<Content> findContentsByCondition(SearchType type, String keyword, int page, UseYN useYn) {
+        return findPage(pageUtils.getPageable(page, Content.class), searchCondition(type, keyword), categoryCondition(useYn));
+    }
+
+    @Override
+    public Page<Content> findContentsByTagNo(Long tagNo, UseYN useYn, Pageable pageable) {
+        return findPage(pageable, content.contentTags.any().tags.tagNo.eq(tagNo), categoryCondition(useYn));
+    }
+
+    private Page<Content> findPage(Pageable pageable, BooleanExpression... conditions) {
+        List<Content> contentList = query.selectFrom(content)
+                .where(conditions)
+                .orderBy(content.ctntNo.desc())
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
+                .fetch();
+
+        JPAQuery<Long> countQuery = query.select(content.count())
+                .from(content)
+                .where(conditions);
+
+        return PageableExecutionUtils.getPage(contentList, pageable, () -> {
+            Long totalCount = countQuery.fetchOne();
+            return Objects.requireNonNullElse(totalCount, 0L);
+        });
+    }
+
+    private BooleanExpression categoryCondition(UseYN useYn) {
+        return content.category.useYn.eq(useYn);
     }
 
     private BooleanExpression searchCondition(SearchType type, String keyword) {

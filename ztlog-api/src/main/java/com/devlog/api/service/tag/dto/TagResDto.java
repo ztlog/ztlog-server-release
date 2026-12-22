@@ -1,6 +1,8 @@
 package com.devlog.api.service.tag.dto;
 
 import com.devlog.core.common.constants.CommonConstants;
+import com.devlog.core.common.enumulation.UseYN;
+import com.devlog.core.entity.content.ContentTag;
 import com.devlog.core.entity.tag.Tag;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
@@ -31,6 +33,24 @@ public class TagResDto {
                 .tagNo(tag.getTagNo())
                 .tagName(tag.getTagName())
                 .count(tag.getContentTags().size())
+                .build();
+    }
+
+    /**
+     * 카테고리 사용 여부 기준 태그 정보 만들기
+     *
+     * @param tag   태그 엔티티
+     * @param useYn 카테고리 사용 여부
+     * @return 태그 정보
+     */
+    public static TagResDto of(Tag tag, UseYN useYn) {
+        return TagResDto.builder()
+                .tagNo(tag.getTagNo())
+                .tagName(tag.getTagName())
+                .count((int) tag.getContentTags().stream()
+                        .map(ContentTag::getContents)
+                        .filter(content -> content.isCategoryUseYn(useYn))
+                        .count())
                 .build();
     }
 
