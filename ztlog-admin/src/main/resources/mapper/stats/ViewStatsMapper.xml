@@ -33,11 +33,12 @@
             totalViewCnt - LAG(totalViewCnt) OVER (ORDER BY statDate) AS dailyGrowth
         FROM (
             SELECT
-                STAT_DATE AS statDate,
-                SUM(VIEW_CNT) AS totalViewCnt
-            FROM contents_daily_stats
-            WHERE STAT_DATE BETWEEN #{startDate} AND #{endDate}
-            GROUP BY STAT_DATE
+                cds.STAT_DATE AS statDate,
+                SUM(cds.VIEW_CNT) AS totalViewCnt
+            FROM contents_daily_stats cds
+                     JOIN contents_mst cm ON cds.CTNT_NO = cm.CTNT_NO AND cm.DELETED_YN = 'N'
+            WHERE cds.STAT_DATE BETWEEN #{startDate} AND #{endDate}
+            GROUP BY cds.STAT_DATE
         ) daily
         ORDER BY statDate
     </select>

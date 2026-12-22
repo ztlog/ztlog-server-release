@@ -91,9 +91,12 @@ public class GoogleSearchConsole {
                     .setEndDate(endDate)
                     .setDimensions(List.of("page"))
                     .setDimensionFilterGroups(List.of(filterGroup))
-                    .setRowLimit(10);
+                    .setRowLimit(1000);
 
-            return executeQuery(searchConsole, request, endDate);
+            // 번호 앞부분만 같은 다른 게시물 주소는 제외
+            return executeQuery(searchConsole, request, endDate).stream()
+                    .filter(dto -> ctntNo.equals(dto.getCtntNo()))
+                    .toList();
 
         } catch (Exception e) {
             log.error("콘텐츠 {} 데이터 fetch 실패: {}", ctntNo, e.getMessage());

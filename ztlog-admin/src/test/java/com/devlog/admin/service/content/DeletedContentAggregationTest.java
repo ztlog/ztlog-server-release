@@ -6,6 +6,7 @@ import com.devlog.admin.service.category.dto.response.CategoryListResDto;
 import com.devlog.admin.service.stats.CommentStatsService;
 import com.devlog.admin.service.stats.MainStatsService;
 import com.devlog.admin.service.stats.ViewStatsService;
+import com.devlog.admin.service.stats.dto.response.DailyGrowthResDto;
 import com.devlog.admin.service.stats.dto.response.ViewRankingResDto;
 import com.devlog.core.entity.category.Category;
 import com.devlog.core.entity.content.Content;
@@ -15,6 +16,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.time.LocalDate;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -97,6 +101,22 @@ class DeletedContentAggregationTest extends AdminIntegrationTestSupport {
         ViewRankingResDto first = ranking.get(0);
         assertThat(first.getCtntNo()).isEqualTo(alive.getCtntNo());
         assertThat(first.getRankNo()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("일별 성장 통계에 삭제된 글의 조회수가 들어가지 않는다")
+    void dailyGrowthExcludesDeleted() {
+        // 기존 데이터와 겹치지 않는 날짜 사용
+        LocalDate day1 = LocalDate.of(2099, 1, 1);
+        LocalDate day2 = LocalDate.of(2099, 1, 2);
+        jdbcTemplate.update("insert into contents_daily_stats (STAT_DATE, CTNT_NO, VIEW_CNT) values (?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?)",
+                day1, alive.getCtntNo(), 10, day1, deleted.getCtntNo(), 1000,
+                day2, alive.getCtntNo(), 15, day2, deleted.getCtntNo(), 5000);
+
+        List<DailyGrowthResDto> res = viewStatsService.getDailyGrowthStats(day1, day2);
+
+        assertThat(res).extracting(DailyGrowthResDto::getTotalViewCnt).containsExactly(10L, 15L);
+        assertThat(res.get(1).getDailyGrowth()).isEqualTo(5L);
     }
 
     @Test
