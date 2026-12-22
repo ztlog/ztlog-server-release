@@ -8,6 +8,7 @@ import com.devlog.admin.service.user.dto.response.UserDetailDto;
 import com.devlog.core.common.enumulation.ResponseCode;
 import com.devlog.core.common.enumulation.UserRole;
 import com.devlog.core.common.enumulation.UserStatus;
+import com.devlog.core.config.exception.DataConflictException;
 import com.devlog.core.config.exception.DataNotFoundException;
 import com.devlog.core.config.exception.ValidationException;
 import com.devlog.core.entity.user.User;
@@ -43,6 +44,20 @@ class UserManagementTest extends AdminIntegrationTestSupport {
         User saved = userRepository.findByUserId(userId);
         assertThat(saved.getGrant()).isEqualTo(UserRole.USER.value());
         assertThat(saved.getStatus()).isEqualTo(UserStatus.PENDING);
+    }
+
+    @Test
+    @DisplayName("이미 있는 사용자명으로는 회원가입할 수 없다")
+    void signupWithDuplicateUsernameFails() {
+        // saveUser는 사용자명을 "name-" + uid로 저장
+        saveUser("du-" + uid, "password-1234", UserStatus.ACTIVE);
+
+        assertThatThrownBy(() -> userService.signupUser(objectMapper.convertValue(
+                Map.of("userId", "du2-" + uid, "username", "name-" + uid, "password", "password-1234"), SignupReqDto.class)))
+                .isInstanceOf(DataConflictException.class)
+                .extracting("responseCode")
+                .isEqualTo(ResponseCode.CONFLICT_USERNAME);
+        assertThat(userRepository.existsByUserId("du2-" + uid)).isFalse();
     }
 
     @Test

@@ -86,6 +86,7 @@ public enum ResponseCode {
     // 409 Conflict
     CONFLICT_DATA_ERROR(409, "중복된 정보입니다."),
     CONFLICT_USER_ERROR(409, "이미 해당 계정으로 회원가입하셨습니다."),
+    CONFLICT_USERNAME(409, "이미 사용 중인 사용자명입니다."),
     CONFLICT_LOGIN_ERROR(409, "이미 로그인 중인 유저입니다."),
     CONFLICT_REQUEST_ERROR(409, "처리중인 요청입니다."),
     CONFLICT_CATEGORY_HAS_CHILDREN(409, "하위 카테고리가 존재하여 삭제할 수 없습니다."),

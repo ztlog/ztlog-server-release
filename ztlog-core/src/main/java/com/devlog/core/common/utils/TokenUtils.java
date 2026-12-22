@@ -32,6 +32,10 @@ public class TokenUtils {
     private static final String USER_ID = "USER_ID";
     // 리프레시 토큰에 넣는 비밀번호 지문 클레임
     private static final String PASSWORD_FINGERPRINT = "PWF";
+    // 토큰 종류 클레임
+    private static final String TOKEN_TYPE = "TYP";
+    private static final String ACCESS_TYPE = "ACCESS";
+    private static final String REFRESH_TYPE = "REFRESH";
 
     private final UserRepository userRepository;
 
@@ -67,6 +71,7 @@ public class TokenUtils {
         String accessToken = Jwts.builder()
                 .setSubject(userId)
                 .claim(USER_ID, userId)
+                .claim(TOKEN_TYPE, ACCESS_TYPE)
                 .setExpiration(accessTokenExpires)
                 .signWith(key, SignatureAlgorithm.HS512)
                 .compact();
@@ -75,6 +80,7 @@ public class TokenUtils {
         JwtBuilder refreshTokenBuilder = Jwts.builder()
                 .setSubject(userId)
                 .claim(USER_ID, userId)
+                .claim(TOKEN_TYPE, REFRESH_TYPE)
                 .setExpiration(refreshTokenExpires);
         String fingerprint = findPasswordFingerprint(userId);
         if (StringUtils.hasText(fingerprint)) {
@@ -246,6 +252,23 @@ public class TokenUtils {
             return bearerToken.substring(CommonConstants.BEARER_PREFIX.length());
         }
         return null;
+    }
+
+    /**
+     * 리프레시 토큰인지 확인하기
+     *
+     * @param token 토큰
+     * @return 리프레시 토큰 여부
+     */
+    public boolean isRefreshToken(String token) {
+        Claims claims = Jwts.parserBuilder()
+                .setSigningKey(key)
+                .setAllowedClockSkewSeconds(60)
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
+        // 종류 클레임이 없는 토큰은 지문 클레임 유무로 판단
+        return REFRESH_TYPE.equals(claims.get(TOKEN_TYPE, String.class)) || claims.containsKey(PASSWORD_FINGERPRINT);
     }
 
     /**

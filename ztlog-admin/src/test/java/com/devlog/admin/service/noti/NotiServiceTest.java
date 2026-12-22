@@ -55,7 +55,7 @@ class NotiServiceTest extends AdminIntegrationTestSupport {
         User pendingAdmin = saveUser("noti-pending-" + uid, "pw", UserStatus.PENDING);
 
         userService.signupUser(objectMapper.convertValue(
-                Map.of("userId", "noti-new-" + uid, "username", "name-" + uid, "password", "password-1234"), SignupReqDto.class));
+                Map.of("userId", "noti-new-" + uid, "username", "new-" + uid, "password", "password-1234"), SignupReqDto.class));
         flushAndClear();
 
         List<Noti> adminNotis = notisOf(admin);

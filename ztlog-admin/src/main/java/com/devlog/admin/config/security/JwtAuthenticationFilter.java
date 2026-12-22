@@ -36,6 +36,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (StringUtils.hasText(token)) {
             try {
                 this.tokenUtils.validateToken(token);
+                // 리프레시 토큰은 인증에 쓰지 않음
+                if (tokenUtils.isRefreshToken(token)) {
+                    throw new JwtException("INVALID_TOKEN");
+                }
                 String userId = tokenUtils.getUserIdFromToken(token);
                 authenticate(userId, request);
             } catch (JwtException e) {

@@ -91,6 +91,9 @@ public class UserService {
         if (userRepository.existsByUserId(reqDto.getUserId())) {
             throw new DataConflictException(ResponseCode.CONFLICT_USER_ERROR);
         }
+        if (userRepository.existsByUsername(reqDto.getUsername())) {
+            throw new DataConflictException(ResponseCode.CONFLICT_USERNAME);
+        }
 
         // 비밀번호 암호화 및 사용자 생성
         String encodedPassword = passwordEncoder.encode(reqDto.getPassword());
